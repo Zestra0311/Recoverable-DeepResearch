@@ -1,4 +1,4 @@
-"""Offline startup check; agent execution will be introduced in Phase 1."""
+"""Offline startup check; runnable agent examples live in examples/basic_agent.py."""
 
 import logging
 import os
@@ -11,7 +11,9 @@ def main() -> int:
         raise ValueError("AGENT_LOG_LEVEL must be DEBUG, INFO, WARNING, ERROR or CRITICAL")
     logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("agent_runtime").debug("Startup configuration validated")
-    print("Recoverable DeepResearch: Phase 0 scaffold ready; Agent Loop is not implemented.")
+    print(
+        "Recoverable DeepResearch: Phase 1 ready; run examples/basic_agent.py for the Agent Loop."
+    )
     return 0
 
 

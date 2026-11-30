@@ -22,6 +22,14 @@
 
 project_spec 是需求依据；roadmap 管阶段；current_status 管当前执行事实；known_issues 管缺陷/限制；模块方案明确标注待确认。Harness 结论必须引用已读取源码和版本，不把规范内概念路径当作真实文件。
 
-## ADR-006：最小 Loop 接口（提议待确认）
+## ADR-006：最小 Loop 接口（已采用，2026-12-01）
 
 异步 LLM 接口、串行工具执行、消息与调用 ID 明确关联、统一退出结果。Phase 1 暂不自动重试或持久化；Phase 2 加入工程工具执行，Phase 5 设计可恢复协议。详见 phase_1_agent_loop.md。
+
+## ADR-007：内部模型与 SDK 适配分离（已采用，2026-12-01）
+
+内部 Message/ToolCall 用 Pydantic，Client 用 Protocol；适配器借用 SDK 客户端，调用方管理连接池生命周期。OpenAI SDK 处理网络而不处理 Agent 调度，禁用隐藏重试，显式 30 秒请求超时。工具元数据与 handler 分离；测试通过 HTTP MockTransport 验证实际 SDK 序列化。
+
+## ADR-008：Phase 1 边界和验证分层（已采用）
+
+calculator 是有限浮点四则运算，datetime 固定 UTC；只做本阶段必需的输入校验。内存消息不等于 Session。离线脚本演示、确定性集成和显式真实模型测试分别标记；没有密钥时保留验收缺口。Phase 0 先单独保存为 70d4341，再创建 phase-1-agent-loop，避免把脚手架和业务实现混为一个提交。

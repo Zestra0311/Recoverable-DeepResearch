@@ -1,26 +1,38 @@
 # Recoverable-DeepResearch
 
-自主实现可恢复的单 Agent Runtime，以 DeepResearch 为首个应用场景，逐步学习 Agent Systems 和 AI Infra。完整需求见 [项目规范](docs/project_spec.md)。
+自主实现单 Agent Runtime，以 DeepResearch 为后续应用场景。需求依据：[项目规范](docs/project_spec.md)。
 
-**当前处于 Phase 0**：工程脚手架及开发文档。启动命令只执行离线环境检查，Agent Loop、工具、持久化和恢复均未实现。Phase 1 设计等待用户确认。
+当前完成 Phase 1 最小 Agent Loop 的实现与离线验证：Message、ToolCall、异步 LLM Client、Registry、Executor，以及 calculator/datetime。真实模型验收待配置凭据后执行；Session、Memory、Context 压缩、Checkpoint、Recovery 尚未实现。
 
 ## 安装与运行
 
-要求 Python 3.11+。项目根目录下执行（PowerShell，无需激活环境）：
+Python 3.11+，本机实测 Windows / Python 3.12.14。在仓库根目录执行：
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-.\.venv\Scripts\python.exe -m agent_runtime
+.\.venv\Scripts\python.exe examples/basic_agent.py --offline --trace
 ```
 
-也支持 `.\.venv\Scripts\agent-runtime.exe`。Linux/macOS 使用 `python3 -m venv .venv`，后续解释器路径换为 `.venv/bin/python`。
+已有虚拟环境可跳过创建。全局 python 若为 Windows Store 占位命令，使用有效 Python 的完整路径。离线演示使用明确标注的脚本客户端，工具实际执行，模型选择由脚本模拟，不能代替真实模型验收。默认演示先查询 UTC 年份，再调用 calculator 乘以 12，经过三次请求得到答案。
 
-本机全局 `python` 是 Windows Store 占位命令，本次使用 Codex 附带的 Python 3.12.14 创建独立 `.venv`。已有虚拟环境可直接运行；重建需使用有效 Python 3.11+ 的完整路径，建议开发机器安装独立解释器。
+真实模型运行（只读取进程环境，不自动加载 .env）：
 
-开发依赖：pytest 执行测试；ruff 检查风格及格式；mypy 静态类型检查；build 验证 wheel/sdist 打包；setuptools 是构建后端。当前运行时无第三方依赖。数据库、模型 SDK 和 Pydantic 按阶段引入并说明必要性。
+```powershell
+$env:OPENAI_API_KEY = "<your-key>"
+$env:OPENAI_MODEL = "<model-with-tool-calling>"
+# 可选：$env:OPENAI_BASE_URL = "https://your-provider.example/v1"
+.\.venv\Scripts\python.exe examples/basic_agent.py --trace
+.\.venv\Scripts\python.exe examples/basic_agent.py --prompt "What is 37 multiplied by 19?"
+```
 
-## 检查命令
+自定义提示仅供真实模型模式使用。需要兼容 Chat Completions 工具调用协议的模型；不承诺所有兼容服务完全一致。SDK 请求超时 30 秒，自动重试为 0。示例拥有并关闭 SDK 客户端。--trace 显示本次消息，可能包含用户输入，不会自动保存日志。
+
+--max-steps 默认 8，表示最多模型请求次数。退出码：0 完成，1 请求预算耗尽或模型失败，2 配置错误。最后一轮工具仍执行并记录结果，但无下一次模型请求时不会生成伪造回答。
+
+`python -m agent_runtime` / `agent-runtime` 保留为离线启动检查；可运行 Agent 示例位于 examples/basic_agent.py。
+
+## 测试与检查
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
@@ -30,25 +42,22 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m build
 ```
 
-`requirements-dev.lock` 为本次 Python 3.12 环境的开发依赖版本快照。复现时先 `pip install -r requirements-dev.lock`，再 `pip install -e . --no-deps`。它不是跨平台、带哈希的完整供应链锁定方案；测试证据见 [当前状态](docs/current_status.md)。
+默认测试无需密钥、不请求模型。显式真实模型验收会产生 API 调用：
 
-## 配置
-
-Phase 0 只读取进程环境变量 `AGENT_LOG_LEVEL`，默认 INFO，允许 DEBUG/INFO/WARNING/ERROR/CRITICAL。设置示例：`$env:AGENT_LOG_LEVEL = "DEBUG"`。`.env.example` 只作说明，当前不会自动加载 `.env`。密钥、本地数据库、日志和虚拟环境不进入 Git。
-
-## 目录和阅读顺序
-
-```text
-src/agent_runtime/   包入口及未来模块的目录占位
-tests/              unit、integration、evaluation
-docs/               规范、架构、设计、进度和学习记录
-examples/           后续可运行示例
-scripts/            后续开发和评测脚本
-benchmarks/         后续性能基线
+```powershell
+$env:AGENT_RUN_LIVE = "1"
+.\.venv\Scripts\python.exe -m pytest -m live -q
+Remove-Item Env:AGENT_RUN_LIVE
 ```
 
-开发前依次阅读本文、[AGENTS](AGENTS.md)、[需求](docs/project_spec.md)、[路线图](docs/roadmap.md)、[当前状态](docs/current_status.md)。
+必须同时设置 OPENAI_API_KEY 和 OPENAI_MODEL。验收检查 datetime 与 calculator 分属连续的工具轮次；模型不遵从时测试会失败。
 
-其他文档：[架构](docs/architecture.md)、[设计决策](docs/design_decisions.md)、[数据模型草案](docs/data_model.md)、[Phase 1 方案](docs/phase_1_agent_loop.md)、[学习记录](docs/learning_notes.md)、[Harness 对照](docs/deepseek_harness_comparison.md)、[已知问题](docs/known_issues.md)。
+运行依赖：Pydantic 校验消息与工具输入；OpenAI SDK 处理协议与 HTTP。开发依赖：pytest/pytest-asyncio、httpx 假传输、ruff、mypy、build。requirements-dev.lock 为本机版本快照；不含本地 editable 路径，不是跨平台带哈希锁文件。
 
-每阶段使用 `phase-N-*` 分支，设计确认后再实现，经测试、审查和文档更新后再提交。具体 Git 和外部写入审批要求见 AGENTS。当前未推送初始化变更。
+## 文档与范围
+
+阅读顺序：[AGENTS](AGENTS.md) → [规范](docs/project_spec.md) → [路线图](docs/roadmap.md) → [当前状态](docs/current_status.md)。
+
+实现说明：[架构](docs/architecture.md)、[Phase 1](docs/phase_1_agent_loop.md)、[数据模型](docs/data_model.md)、[设计决策](docs/design_decisions.md)、[审查报告](docs/phase_1_review.md)、[学习记录](docs/learning_notes.md)、[已知问题](docs/known_issues.md)。
+
+Phase 0 基线保存在 phase-0-initialization；Phase 1 在 phase-1-agent-loop 独立分支。未自动推送、合并或创建 Tag。

@@ -1,0 +1,1 @@
+"""Model protocol and adapters."""

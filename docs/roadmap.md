@@ -4,8 +4,8 @@
 
 | Phase | 目标与主要内容 | 验收摘要 | 当前状态 |
 |---|---|---|---|
-| 0 | Python 工程、测试工具、日志/环境配置、文档、模块边界 | 可安装启动；基础测试执行成功；密钥不进入 Git | 本次范围完成，待用户验收；详见 current_status |
-| 1 | LLM Client、Message、Tool Call、Registry、Executor、Loop；calculator/datetime | 连续两次工具调用、结果回传、最终回答、步数限制、工具异常可处理 | 方案待确认，未实现 |
+| 0 | Python 工程、测试工具、日志/环境配置、文档、模块边界 | 可安装启动；基础测试执行成功；密钥不进入 Git | 基线已提交，用户已授权进入 Phase 1 |
+| 1 | LLM Client、Message、Tool Call、Registry、Executor、Loop；calculator/datetime | 连续两次工具调用、结果回传、最终回答、步数限制、工具异常可处理 | 实现与离线验证完成；真实模型验收待配置 |
 | 2 | Tool Runtime 校验、超时、重试、权限、幂等与执行结果 | 参数错误/失败/超时/重复调用有明确处理 | 未开始 |
 | 3 | SQLite + SQLAlchemy Session、事件、Context 组装/预算/压缩 | 隔离、重启读历史、上下文有界且保留关键任务信息 | 未开始 |
 | 4 | Memory 提取、存储、检索、更新、删除、冲突处理 | 跨会话检索、可更新删除、相关性控制 | 未开始 |

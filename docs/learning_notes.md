@@ -46,3 +46,17 @@ pytest / ruff / mypy → 验证行为 / 风格 / 静态类型
 ### Harness 与后续问题
 
 Phase 0 工程脚手架不需要移植 Harness 插件体系。初步参考范围见 deepseek_harness_comparison.md。后续需学习异步取消、消息与事件的区别、进程崩溃时执行结果的不确定性；这些问题不能靠增加日志自动解决。
+
+## 2026-12-01：Phase 1 最小执行闭环
+
+问题：模型输出 Tool Call 后并不会自行运行 Python。Runtime 必须执行调用并把结果关联回原 ID，否则模型没有继续回答所需的事实。
+
+设计：Message 保留 assistant 请求和 tool 结果，Loop 调度，Registry 找处理器，Executor 隔离参数/业务失败，LLM Client 负责协议转换。具体架构图、数据结构、流程见 phase_1_agent_loop.md 与 data_model.md。
+
+关键路径：run 创建独立 messages → complete → 追加 assistant → execute 每个 call → 追加 tool → 再次 complete。三个模型请求可以完成两轮连续工具调用和最终回答。max_steps 在请求前计数，最后一轮工具可执行但不能伪造后续回答。
+
+测试：固定时间的 HTTP 假传输集成测试逐轮读取真实工具结果，确认 calculator 使用 datetime 返回的年份，再验证最终 24312。异常工具不会丢掉同批其他工具的结果；非法调用 ID 在执行前拒绝。
+
+取舍：串行执行便于理解顺序与异常边界，牺牲工具并行吞吐。无自动重试避免混淆执行次数。消息列表可以描述本次对话，但没有执行位置持久化、幂等记录和恢复协议，不能宣称可恢复。
+
+真实模型仍需显式验证；本次未复制相邻项目实现，也未将 Harness README 初读升级为源码审计结论，REF-001 保留。

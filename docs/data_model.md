@@ -1,16 +1,25 @@
-# 核心数据模型草案
+# Phase 1 数据模型
 
-状态：Phase 1 提议，未实现，待用户确认。不提前建立数据库模型。
+状态：已实现；没有数据库模型。
 
-| 结构 | 建议字段 | 不变量 |
+| 结构 | 字段 | 不变量与用途 |
 |---|---|---|
-| Message | role、content、tool_calls、tool_call_id | tool 消息必须关联一次 assistant 调用；有调用的 assistant 消息允许 content 为空 |
-| ToolCall | call_id、name、arguments_json | 保留模型原始参数字符串，由 Executor 解析及校验；同一响应中 ID 唯一 |
-| ToolDefinition | name、description、parameters、handler | schema 与实际校验逻辑对应；重复注册名字拒绝 |
-| ToolResult | call_id、ok、content、error_code | 成功/失败均可转为 tool 消息，不回传内部堆栈 |
-| RunState | messages、model_calls | 每次运行独立实例；不等同于 Session 或 Checkpoint |
-| RunResult | status、final_answer、messages、model_calls、error_code | 明确 completed / max_steps / failed；失败不能伪装最终回答 |
+| ToolCall | call_id、name、arguments_json | 非空 ID/名称；参数保留原始字符串，由 Executor 解析 |
+| Message | role、content、tool_calls、tool_call_id | 只允许 assistant 请求工具，tool 必须有 ID，其余角色不能引用 ID；无调用时正文非空 |
+| ToolDefinition | name、description、parameters | 只包含可发送给模型的定义 |
+| RegisteredTool | definition、handler | 本地处理器为 async(dict) -> str，不发送给模型 |
+| ToolResult | call_id、ok、content、error_code | 工具成功和失败均关联原调用 |
+| RunState | messages、model_calls | 单次运行独立实例，内存态 |
+| RunResult | status、final_answer、messages、model_calls、error_code | Loop 只在 completed 返回最终回答；消息为 tuple 快照 |
 
-建议用 Pydantic 校验模型/工具边界，内部接口用 typing.Protocol；是否使用这些依赖在 Phase 1 确认时决定。第一版不引入泛型仓储或复杂状态机框架。
+Message/ToolCall 使用 frozen Pydantic 模型，调用集合为 tuple；模型响应内重复 ID 在构造时拒绝，跨轮重复 ID 由 Loop 拒绝。此规则仅是单次运行的协议约束，不代表幂等、去重持久化或可恢复执行。
 
-后续 Session/Event、Memory、Task、Checkpoint 数据结构在所属 Phase 单独设计。尤其 Checkpoint 必须记录执行位置、任务状态与工具执行记录，不能把消息列表当作恢复协议。
+ToolDefinition 的嵌套 Schema 为 dict，因此 Registry 在注册、查询和导出时深拷贝，Loop 在每次模型请求前也复制定义。RegisteredTool、ToolResult、RunResult 使用 frozen dataclass；RunState 使用普通 dataclass。运行结果约束由 Loop 的返回分支保证。
+
+tool 消息正文为 JSON envelope：
+
+```json
+{"ok": true, "content": "{\"result\": 24312.0}", "error_code": null}
+```
+
+content 保持文本，工具可以返回 JSON 文本。失败代码为 unknown_tool、invalid_json、invalid_arguments、tool_error；RunResult 错误代码为 llm_error 或 llm_protocol_error。错误不回传任意异常原文。非法构造参数或空用户输入属于调用方错误，以 ValueError/ValidationError 抛出；取消信号向上传播。

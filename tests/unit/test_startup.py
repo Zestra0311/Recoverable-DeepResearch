@@ -10,7 +10,7 @@ def test_offline_startup(
 ) -> None:
     monkeypatch.delenv("AGENT_LOG_LEVEL", raising=False)
     assert main() == 0
-    assert "Agent Loop is not implemented" in capsys.readouterr().out
+    assert "Phase 1 ready" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("level", ["debug", "INFO", "WARNING", "ERROR", "CRITICAL"])
