@@ -1,0 +1,48 @@
+# 系统架构与模块边界
+
+状态：整体目标架构；除包入口、日志配置及基础测试外，以下组件尚未实现。
+
+## 问题背景
+
+模型响应只是一次推断。Runtime 必须协调多轮调用、工具结果、任务终止、历史和故障。若全部写在一个函数里，模型协议、工具异常和持久化会相互耦合，难以替换模型或验证恢复语义。
+
+## 设计思路与架构
+
+```mermaid
+flowchart TD
+    App[应用层 Research / 后续 Coding] --> Loop[Agent Loop]
+    API[Phase 8 FastAPI] --> App
+    App --> Plan[Planning]
+    Loop --> Context[Context Manager]
+    Context --> Session[Session Manager]
+    Context --> Memory[Memory]
+    Loop --> LLM[LLM Client]
+    Loop --> Tools[Tool Executor]
+    Tools --> Registry[Tool Registry]
+    Plan --> Recovery[Checkpoint / Recovery]
+    Recovery --> Session
+    Session --> DB[(SQLite)]
+    Loop -.事件.-> Obs[Observability]
+    Obs --> Eval[Evaluation]
+```
+
+图示依赖方向，不表示已经具备恢复事务协议；Phase 5 将专门设计提交顺序与故障边界。
+
+| 模块目录 | 责任 | 边界 |
+|---|---|---|
+| core | 控制循环、运行状态、终止原因 | 不实现模型 HTTP、工具业务或数据库查询 |
+| llm | 内部消息与供应商协议适配 | 不调度工具，不拥有 Session |
+| tools / builtin | 注册、参数契约、执行、结果规范；具体工具 | 不决定继续还是终止整个任务 |
+| session | 会话生命周期、事件持久化、读取 | 持久化历史不等于可恢复执行 |
+| context | 模型输入组装、预算、压缩 | 不删除原始持久化事实以节省 Token |
+| memory | 跨会话事实与偏好维护、检索 | 区别于当前会话消息列表 |
+| planning | 任务分解、依赖和任务状态 | 不替代底层 Agent Loop |
+| recovery | Checkpoint、中断、恢复和重试决策 | 不能承诺外部副作用 exactly-once |
+| observability | 事件、日志、指标和成本 | 日志不作为唯一恢复依据 |
+| applications | 组合 Runtime 为研究应用 | Coding 延后，不污染核心模块 |
+
+## 当前工程结构
+
+采用 src 布局以验证安装后的包导入；模块目录只含 `.gitkeep`，不创建虚假可调用接口。`__main__.py` 是离线工程启动检查，不是 Agent 入口实现。没有全局共享会话状态，也没有模型请求。
+
+Phase 1 的数据与执行协议见 data_model.md 和 phase_1_agent_loop.md。生产演进将逐步处理取消、背压、资源关闭、权限、敏感信息脱敏和恢复一致性；按路线图实现，不提前堆叠抽象。
