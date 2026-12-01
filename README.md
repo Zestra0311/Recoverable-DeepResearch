@@ -60,4 +60,4 @@ Remove-Item Env:AGENT_RUN_LIVE
 
 实现说明：[架构](docs/architecture.md)、[Phase 1](docs/phase_1_agent_loop.md)、[数据模型](docs/data_model.md)、[设计决策](docs/design_decisions.md)、[审查报告](docs/phase_1_review.md)、[学习记录](docs/learning_notes.md)、[已知问题](docs/known_issues.md)。
 
-Phase 0 基线保存在 phase-0-initialization；Phase 1 在 phase-1-agent-loop 独立分支。未自动推送、合并或创建 Tag。
+Phase 0 基线保存在 phase-0-initialization；Phase 1 在 phase-1-agent-loop 独立分支。已按用户指令推送 Phase 1 分支到 origin；未合并或创建 Tag。

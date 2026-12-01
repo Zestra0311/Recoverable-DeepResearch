@@ -8,7 +8,7 @@
 - 当前独立分支：phase-1-agent-loop。
 - Phase 0 基线提交：70d4341，保留在 phase-0-initialization。Phase 1 从该基线创建，代码及文档保存为独立提交；具体交付提交见本分支 git log。
 - 初始仓库 commit：ce08faa5963eb44d6a3dc763d67b64fb21c7f615。
-- 本次仅保存本地仓库；未 push、未合并、未创建 Tag。
+- 已按用户指令推送到 origin/phase-1-agent-loop，并设置远端跟踪；Phase 1 实现提交为 386b957。未合并、未创建 Tag。
 
 ## 已完成
 
