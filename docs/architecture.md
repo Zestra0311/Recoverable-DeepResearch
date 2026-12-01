@@ -1,6 +1,6 @@
 # 系统架构与模块边界
 
-状态：整体目标架构；Phase 1 的 core/llm/tools 和 Phase 2 Tool Runtime 已实现并通过离线验证，其余组件仍为后续目标。
+状态：整体目标架构；Phase 1 core/llm/tools、Phase 2 Tool Runtime 和 Phase 3 Session/Context 已实现；其余组件仍为后续目标。
 
 ## 问题背景
 
@@ -43,10 +43,14 @@ flowchart TD
 
 ## 当前工程结构
 
-采用 src 布局。core/llm/tools 提供最小 Loop、适配器和两个工具；其他模块仍只占位。`__main__.py` 是离线启动检查；examples/basic_agent.py 为可运行入口。每次 run 的状态独立，真实模式显式调用模型。
+采用 src 布局。core/llm/tools 提供最小 Loop、适配器和两个工具；session/context 提供持久化历史和有界输入，其余模块仍只占位。`__main__.py` 是离线启动检查；examples/basic_agent.py 为可运行入口。每次 run 的状态独立，真实模式显式调用模型。
 
 Phase 1 的数据与执行协议见 data_model.md 和 phase_1_agent_loop.md。生产演进将逐步处理取消、背压、资源关闭、权限、敏感信息脱敏和恢复一致性；按路线图实现，不提前堆叠抽象。
 
 ## Phase 2 执行边界
 
 Loop 只提供宿主上下文与业务键并回传结果。Registry 负责工具快照与动态可见性；Executor 调用权限策略、统一校验和 ExecutionStore，再执行带超时/重试的 handler。Store 是单事件循环内存对象，保存最终结果或不确定中断，不具备恢复持久化语义。详见 phase_2_tool_runtime.md。
+
+## Phase 3 边界
+
+SessionManager 取得数据库运行所有权，回放完成轮次，向 Loop 注入 ContextManager 和消息回调。每次模型请求组装预算视图，新消息立即持久化，工具调用先记录再执行。失败/取消轨迹可查询，但不作为完整对话回放。详见 phase_3_session_context.md。

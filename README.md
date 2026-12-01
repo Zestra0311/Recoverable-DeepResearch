@@ -2,7 +2,7 @@
 
 自主实现单 Agent Runtime，以 DeepResearch 为后续应用场景。需求依据：[项目规范](docs/project_spec.md)。
 
-当前完成 Phase 2 Tool Runtime：在最小 Agent Loop 上加入注册/注销、统一参数校验、协作超时、有限重试、权限与进程内重复执行保护。真实模型验收待配置凭据后执行；Session、Memory、Context 压缩、Checkpoint、Recovery 尚未实现。
+当前完成 Phase 3 Session 与 Context Management：SQLite 事件持久化、多轮隔离、运行所有权、每轮输入预算、整轮裁剪和有损摘要。关键目标/约束固定保留。Memory、Planning、Checkpoint、Recovery 尚未实现；真实模型验收待配置。
 
 ## 安装与运行
 
@@ -75,3 +75,13 @@ Phase 0 基线保存在 phase-0-initialization；Phase 1 分支已推送。Phase
 工具通过 arguments_model 统一生成 Schema 和校验参数；默认仅执行一次，只有 retry_safe=true 的工具才会重试明确临时故障和超时。权限及业务幂等键由宿主提供。无幂等键时每次正常执行；同键重放包含最终失败结果。默认最多 1024 条记录，容量满后拒绝新键，保留旧记录。
 
 超时依赖可信 async 工具配合取消，不能强制停止阻塞函数。内存记录仅对当前 Executor 有效，不能跨重启或跨进程恢复；权限准入不是沙箱。
+
+## Phase 3 会话与上下文
+
+```powershell
+.\.venv\Scripts\python.exe examples/session_context.py
+```
+
+SQLAlchemy + SQLite 保存完整事件，SessionManager 接入多轮历史，ContextManager 每次请求控制消息和工具 Schema 预算。摘要为有损摘录，关键目标/约束通过 objective/constraints 固定。字节估算不是精确 tokenizer，输出预留不设置 API 输出上限。崩溃占用不自动解除或重执行工具。
+
+[设计](docs/phase_3_session_context.md)、[自审](docs/phase_3_review.md)、[Harness 对照](docs/phase_3_harness_comparison.md)、[最新状态](docs/current_status.md)。用户已授权提交并推送 phase-3-session-context，不合并或创建 Tag。

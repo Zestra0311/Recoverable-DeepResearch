@@ -4,23 +4,18 @@
 
 ## 当前阶段与分支
 
-- Phase 2 Tool Runtime：已完成实现、离线验证、自审和文档更新。用户已授权本地 Git 提交。
-- 当前独立分支：phase-2-tool-runtime，从 Phase 1 的 f241c9f 创建。
-- Phase 1 实现提交：386b957；其分支已推送 origin，尚未合并 main。
-- Phase 0 基线：70d4341；初始规范提交：ce08faa。
-- Phase 2 的最终提交见本分支 git log；本阶段仅提交本地，不推送、不合并、不创建 Tag。
+- Phase 3 Session 与 Context Management：实现、离线验证、自审及文档完成。
+- 分支 phase-3-session-context，基于 Phase 2 提交 b178548。
+- 用户已授权开发、提交和推送；最终提交和同步状态以 git log / git status 为准。不合并或创建 Tag。
+- Phase 1/2 能力保留；Phase 4 未开始。
 
 ## 已完成
 
-- Registry 注册/注销、独立快照、注册代次、按宿主权限过滤可见工具。
-- 参数模型统一生成 Schema 与执行前严格校验；拒绝重复 JSON 键及非有限数字。
-- ExecutionPolicy 单次协作超时、有限次数重试、指数退避；只重试明确临时故障及安全工具。
-- ExecutionContext 宿主权限和业务作用域；执行及缓存读取前检查权限。
-- 标准 ToolResult：错误分类、尝试次数、耗时、缓存标记及当前 call_id。
-- ExecutionStore：进程内同键重放、参数/工具冲突、并发合并、取消隔离、不确定中断记录与容量控制。
-- Agent Loop 接入权限、宿主业务键和结果元数据；保持原有串行调用及重复 call_id 检查。
-- 离线 tool_runtime.py 演示；单元及集成回归测试。
-- Phase 2 模块设计、学习记录、审查、数据模型和 Harness 注册/执行入口源码对照。
+- SQLAlchemy + SQLite 元数据、追加事件、单调序号、事务与运行所有权。
+- 多轮上下文、user/session 隔离、新进程读取、异常退出占用保护。
+- Loop 历史与持久化回调、工具执行前调用事件提交。
+- 每轮消息/工具 Schema 预算、输出空间预留、整轮裁剪、有来源的有损摘录；目标/约束固定保留。
+- 离线演示、测试、设计、自审、Harness 入口对照和学习文档。
 
 ## 实际测试证据
 
@@ -28,26 +23,26 @@
 
 | 检查 | 结果 |
 |---|---|
-| 升级后原有 Registry/Executor/内置工具 | 24 passed |
-| Runtime 与 Loop 初轮模块测试 | 44 passed |
-| 最终全量 pytest（含入口校验补充） | 114 passed, 1 skipped |
+| 最终全量 pytest | 129 passed, 1 skipped |
 | ruff check / format --check | 通过 |
-| mypy strict | 通过，35 个源码/测试/示例文件 |
-| tool_runtime.py 离线演示 | 重试成功、缓存复用、冲突、拒绝；handler 合计执行两次 |
-| build | sdist 与 wheel 构建成功 |
+| mypy strict | 通过，48 个源码/测试/示例文件 |
+| build | sdist 和 wheel 构建成功 |
+| session_context.py | 8 轮，压缩后输入估算 1986 字节；重开读取 16 条消息和 32 条事件 |
 
-入口校验补充后已完成上述最终回归。真实模型测试显式跳过；未调用真实模型。本阶段未执行跨平台、跨 Python 版本或进程重启恢复验收。
+新增测试覆盖新进程读历史、os._exit 异常退出占用、连接竞争、并发拒绝、事务故障回滚、存储失败阻止工具副作用、工具历史反序列化、取消、模型失败、预算超限和消息配对。
 
-## 审查与限制
+真实模型测试显式跳过，未调用真实模型；未验证跨平台、多 Python 版本、高并发吞吐或工具恢复。
 
-详见 phase_2_review.md 和 known_issues.md。自审未发现当前能力范围内未解决的 Critical/High/Medium 阻塞问题。
+## 自审与限制
 
-超时依赖可信工具配合取消，不能强制终止阻塞代码。权限不是沙箱。幂等仅对当前 Executor 的单事件循环有效，记录默认最多 1024 条，满后拒绝新键；单条输入输出没有字节预算。retry_safe 依赖工具作者保证外部业务语义，不能承诺 exactly-once。
+详见 phase_3_review.md 和 known_issues.md。未发现 Critical/High 问题。Medium 限制为同步数据库 IO、全历史读取与逐轮裁剪性能、供应商 Token 估算和摘要精度。
 
-Session、Memory、Context 压缩、Checkpoint、Recovery 尚未实现。Search/Web Fetch/Document Read/File Search/Code Execution 已定义分类，不代表已实现生产工具。Phase 1 Loop 的 Harness 深入对照仍待补齐，Phase 2 仅完成注册和执行入口对照，未审计完整 pipeline。
+关键任务字段需宿主显式设置 objective/constraints；有损摘录不保证保留任意聊天事实。预算采用保守 UTF-8 字节估算，输出预留不限制供应商生成长度。日志明文存储，磁盘和宿主内存无配额。
+
+完成轮次进入后续模型历史；失败/取消轨迹仍可查询。崩溃占用需确认旧运行停止、检查工具副作用后显式放弃。工具幂等仍仅进程内有效；Session 历史不是 Checkpoint 或 Recovery。Memory、Planning、Recovery、Trace、API 尚未实现。
 
 ## 下一步
 
-1. 阅读 phase_2_tool_runtime.md，运行 examples/tool_runtime.py，理解权限、重试与幂等键的边界。
-2. 配置真实模型凭据后，按 README 显式执行真实模型验收。
-3. Phase 3 Session 与 Context Management 先提交设计并等待确认；本次不进入下一阶段。
+1. 运行 examples/session_context.py，阅读 phase_3_session_context.md。
+2. 配置真实模型进行语义与预算校准验收。
+3. Phase 4 Memory System 先提交设计并确认，再开始实现。

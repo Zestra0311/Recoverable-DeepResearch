@@ -1,6 +1,6 @@
 # Phase 1 数据模型
 
-状态：已实现；没有数据库模型。
+状态：Phase 1 消息模型已实现；Phase 3 数据库扩展见文末。
 
 | 结构 | 字段 | 不变量与用途 |
 |---|---|---|
@@ -31,3 +31,7 @@ RegisteredTool 增加 arguments_model、policy、required_permissions、category
 ExecutionRecord 保存请求指纹及 asyncio.Future[ToolResult]，以 (scope, idempotency_key) 定位。ToolResult 增加 attempts（中断未知时为 null）、elapsed_seconds 和 cached。缓存结果重新关联当前 call_id；原执行次数与当前等待耗时分开表达。
 
 这些记录不落盘，不是 Session 或 Checkpoint。完整语义见 phase_2_tool_runtime.md。
+
+## Phase 3 数据扩展
+
+sessions 保存身份、时间、objective、constraints、active_run 和 sequence；session_events 以 (session_id, sequence) 为主键保存 version=1 事件，含 UUID event_id、run_id、kind、payload、created_at。task_completed 载荷区分终止状态；history 只回放 completed 轮次的 message。工具调用索引事件不重复进入模型历史。TokenBudget 预算包含消息与工具 Schema。

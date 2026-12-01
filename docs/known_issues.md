@@ -9,7 +9,7 @@
 | DEP-001 | 工程债 / 开放 | requirements-dev.lock 是 pip 版本快照，没有哈希；隔离构建依赖尚未完整锁定 | 需要跨平台可复现发布时再评估统一锁定工具 |
 | REF-001 | 学习待办 / 开放 | Phase 1 Loop 仍仅初读 README；Phase 2 已对照工具注册和执行入口，未审计完整 pipeline | 继续补齐 Loop/pipeline 对照；Phase 2 证据见 phase_2_harness_comparison.md |
 
-Phase 1 已实现最小 Agent 与两个工具；Session、Context、Memory、Planning、Recovery、Trace、Evaluation、API 仍按后续阶段实现。
+Phase 1 已实现最小 Agent 与两个工具；Session/Context 已在 Phase 3 实现；Memory、Planning、Recovery、Trace、Evaluation、API 仍按后续阶段实现。
 
 `.env` 不自动加载是显式设计，真实示例读取 OPENAI_API_KEY、OPENAI_MODEL、可选 OPENAI_BASE_URL，启动检查读取 AGENT_LOG_LEVEL。启动日志不是审计日志，消息历史也不是 Checkpoint。本阶段审查见 phase_1_review.md；没有已确认的范围内阻塞代码问题。
 
@@ -28,3 +28,12 @@ Phase 1 已实现最小 Agent 与两个工具；Session、Context、Memory、Pla
 - AUTH-001：权限及 scope 依赖可信宿主；不是用户认证系统或 OS 沙箱。工具的 retry_safe 声明需作者确保业务正确。
 
 以上为当前设计限制，不将后续阶段能力记为已实现。审查见 phase_2_review.md。
+
+## Phase 3 限制（2026-12-01）
+
+- CTX-001：字节预算非精确供应商 tokenizer，输出预留不限制实际生成长度。
+- CTX-002：摘要有损，关键目标/约束需宿主显式固定；不保证自动保留任意聊天事实。
+- SESSION-001：同步 SQLite、全量历史读取、逐轮预算尝试限制大规模性能；磁盘和宿主内存未设配额。
+- SESSION-002：崩溃占用须确认旧进程停止、检查副作用后显式放弃；无自动工具恢复。事件明文保存，认证和文件权限依赖宿主。
+
+Phase 3 自审见 phase_3_review.md。新进程读历史、异常退出占用保留、事务回滚已有离线测试；未验证工具跨进程恢复或高并发吞吐。
