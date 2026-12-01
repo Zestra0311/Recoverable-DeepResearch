@@ -40,4 +40,5 @@ def calculator_tool() -> RegisteredTool:
             parameters=CalculatorArguments.model_json_schema(),
         ),
         calculate,
+        arguments_model=CalculatorArguments,
     )

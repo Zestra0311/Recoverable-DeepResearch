@@ -7,7 +7,7 @@
 | ENV-001 | 环境限制 / 已绕过 | 本机全局 python 为 Windows Store 占位命令；.venv 基于 Codex 附带 Python 3.12.14 | 当前使用 .venv；长期建议独立安装 Python，重建虚拟环境 |
 | QA-001 | 验证限制 / 开放 | 本次仅 Windows Python 3.12 实测；声明最低 3.11，尚无多版本/多平台 CI 证据 | 后续工程任务加入 3.11 及 Linux CI |
 | DEP-001 | 工程债 / 开放 | requirements-dev.lock 是 pip 版本快照，没有哈希；隔离构建依赖尚未完整锁定 | 需要跨平台可复现发布时再评估统一锁定工具 |
-| REF-001 | 学习待办 / 开放 | Harness 仅核实本地版本和 Loop README，尚未深入源码 | Phase 1 按真实路径进行源码与测试对照 |
+| REF-001 | 学习待办 / 开放 | Phase 1 Loop 仍仅初读 README；Phase 2 已对照工具注册和执行入口，未审计完整 pipeline | 继续补齐 Loop/pipeline 对照；Phase 2 证据见 phase_2_harness_comparison.md |
 
 Phase 1 已实现最小 Agent 与两个工具；Session、Context、Memory、Planning、Recovery、Trace、Evaluation、API 仍按后续阶段实现。
 
@@ -18,4 +18,13 @@ Phase 1 已实现最小 Agent 与两个工具；Session、Context、Memory、Pla
 - LIVE-001：未配置模型凭据，真实模型冒烟未执行；离线测试不能替代模型自主调用验收。设置凭据与 AGENT_RUN_LIVE=1 后运行 pytest -m live。
 - COMPAT-001：实现非流式 Chat Completions function tools；仅假 HTTP 验证协议，目标兼容服务仍需实测，不宣称支持所有推理模型扩展字段。
 - calculator 使用浮点；datetime 固定 UTC；任意精度计算和时区选择不在当前目标内。
-- max_steps 限制模型请求次数，不是总耗时、工具次数或 token 限制。非合作工具可能阻塞，运行期间应保持 Registry 配置不变；通用超时/并发/幂等以后实现。
+- max_steps 限制模型请求次数，不是总耗时、工具次数或 token 限制。非合作工具可能阻塞。Phase 2 已增加协作超时、重复请求合并及进程内幂等；注销不终止已开始的快照调用，重注册使旧业务键冲突。
+
+## Phase 2 限制（2026-12-01）
+
+- TOOL-001：超时需要 async handler 配合取消；不支持强制结束阻塞代码或工具创建的后台资源。未来代码执行工具需独立隔离设计。
+- IDEM-001：执行记录只在单个 Executor/事件循环中有效；进程重启和多进程无保护。跨重启恢复按 Phase 5 设计。
+- LIMIT-001：记录数量默认限制为 1024，但单条参数/输出字节量尚未设预算。满后拒绝新键；不应自动更换 Executor 来绕过限制。
+- AUTH-001：权限及 scope 依赖可信宿主；不是用户认证系统或 OS 沙箱。工具的 retry_safe 声明需作者确保业务正确。
+
+以上为当前设计限制，不将后续阶段能力记为已实现。审查见 phase_2_review.md。

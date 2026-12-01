@@ -2,7 +2,7 @@
 
 自主实现单 Agent Runtime，以 DeepResearch 为后续应用场景。需求依据：[项目规范](docs/project_spec.md)。
 
-当前完成 Phase 1 最小 Agent Loop 的实现与离线验证：Message、ToolCall、异步 LLM Client、Registry、Executor，以及 calculator/datetime。真实模型验收待配置凭据后执行；Session、Memory、Context 压缩、Checkpoint、Recovery 尚未实现。
+当前完成 Phase 2 Tool Runtime：在最小 Agent Loop 上加入注册/注销、统一参数校验、协作超时、有限重试、权限与进程内重复执行保护。真实模型验收待配置凭据后执行；Session、Memory、Context 压缩、Checkpoint、Recovery 尚未实现。
 
 ## 安装与运行
 
@@ -60,4 +60,18 @@ Remove-Item Env:AGENT_RUN_LIVE
 
 实现说明：[架构](docs/architecture.md)、[Phase 1](docs/phase_1_agent_loop.md)、[数据模型](docs/data_model.md)、[设计决策](docs/design_decisions.md)、[审查报告](docs/phase_1_review.md)、[学习记录](docs/learning_notes.md)、[已知问题](docs/known_issues.md)。
 
-Phase 0 基线保存在 phase-0-initialization；Phase 1 在 phase-1-agent-loop 独立分支。已按用户指令推送 Phase 1 分支到 origin；未合并或创建 Tag。
+Phase 0 基线保存在 phase-0-initialization；Phase 1 分支已推送。Phase 2 从 Phase 1 的 f241c9f 创建 phase-2-tool-runtime，按用户授权保存本地 Git 提交；本阶段未推送、未合并或创建 Tag。
+
+## Phase 2 工具执行演示
+
+```powershell
+.\.venv\Scripts\python.exe examples/tool_runtime.py
+```
+
+离线展示临时错误重试成功、同业务键复用结果、参数冲突及权限拒绝。handler 总共执行两次（一次临时失败、一次成功）。
+
+[模块设计](docs/phase_2_tool_runtime.md)、[审查](docs/phase_2_review.md)、[Harness 对照](docs/phase_2_harness_comparison.md)。
+
+工具通过 arguments_model 统一生成 Schema 和校验参数；默认仅执行一次，只有 retry_safe=true 的工具才会重试明确临时故障和超时。权限及业务幂等键由宿主提供。无幂等键时每次正常执行；同键重放包含最终失败结果。默认最多 1024 条记录，容量满后拒绝新键，保留旧记录。
+
+超时依赖可信 async 工具配合取消，不能强制停止阻塞函数。内存记录仅对当前 Executor 有效，不能跨重启或跨进程恢复；权限准入不是沙箱。

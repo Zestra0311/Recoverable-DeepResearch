@@ -1,6 +1,8 @@
 """A bounded request -> tool -> result -> request loop."""
 
 import json
+from collections.abc import Mapping
+from uuid import uuid4
 
 from agent_runtime.core.exceptions import LLMError, LLMProtocolError
 from agent_runtime.core.state import RunResult, RunState
@@ -8,6 +10,7 @@ from agent_runtime.llm.client import LLMClient
 from agent_runtime.llm.models import Message
 from agent_runtime.tools.executor import ToolExecutor
 from agent_runtime.tools.registry import ToolRegistry
+from agent_runtime.tools.schemas import ExecutionContext
 
 
 class AgentLoop:
@@ -27,16 +30,27 @@ class AgentLoop:
         self._executor = ToolExecutor(registry)
         self._max_steps = max_steps
 
-    async def run(self, user_input: str) -> RunResult:
+    async def run(
+        self,
+        user_input: str,
+        *,
+        context: ExecutionContext | None = None,
+        idempotency_keys: Mapping[str, str] | None = None,
+    ) -> RunResult:
+        context = context or ExecutionContext(scope=uuid4().hex)
+        if context.idempotency_key is not None:
+            raise ValueError("Supply per-call idempotency_keys to AgentLoop.run")
+        keys = dict(idempotency_keys or {})
+        if any(not isinstance(key, str) or not key for key in (*keys, *keys.values())):
+            raise ValueError("Idempotency call IDs and keys must be nonempty strings")
         state = RunState(messages=[self._system, Message(role="user", content=user_input)])
-        definitions = self._registry.definitions()
         seen_ids: set[str] = set()
         for _ in range(self._max_steps):
             # Count attempts, including failed requests. No hidden retry budget.
             state.model_calls += 1
             try:
                 reply = await self._client.complete(
-                    tuple(state.messages), [tool.model_copy(deep=True) for tool in definitions]
+                    tuple(state.messages), self._registry.definitions(context)
                 )
                 if reply.role != "assistant":
                     raise LLMProtocolError("Expected assistant response")
@@ -58,7 +72,12 @@ class AgentLoop:
                 )
             seen_ids.update(ids)
             for call in reply.tool_calls:
-                result = await self._executor.execute(call)
+                call_context = ExecutionContext(
+                    scope=context.scope,
+                    permissions=context.permissions,
+                    idempotency_key=keys.get(call.call_id),
+                )
+                result = await self._executor.execute(call, context=call_context)
                 # A JSON envelope distinguishes an error from successful tool content.
                 state.messages.append(
                     Message(
@@ -69,6 +88,9 @@ class AgentLoop:
                                 "ok": result.ok,
                                 "content": result.content,
                                 "error_code": result.error_code,
+                                "attempts": result.attempts,
+                                "elapsed_seconds": result.elapsed_seconds,
+                                "cached": result.cached,
                             },
                             ensure_ascii=False,
                         ),

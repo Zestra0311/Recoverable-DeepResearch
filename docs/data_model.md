@@ -23,3 +23,11 @@ tool 消息正文为 JSON envelope：
 ```
 
 content 保持文本，工具可以返回 JSON 文本。失败代码为 unknown_tool、invalid_json、invalid_arguments、tool_error；RunResult 错误代码为 llm_error 或 llm_protocol_error。错误不回传任意异常原文。非法构造参数或空用户输入属于调用方错误，以 ValueError/ValidationError 抛出；取消信号向上传播。
+
+## Phase 2 数据扩展
+
+RegisteredTool 增加 arguments_model、policy、required_permissions、category 和注册 generation。ExecutionPolicy 定义协作超时和有限重试；ExecutionContext 由宿主承载权限和业务操作身份。
+
+ExecutionRecord 保存请求指纹及 asyncio.Future[ToolResult]，以 (scope, idempotency_key) 定位。ToolResult 增加 attempts（中断未知时为 null）、elapsed_seconds 和 cached。缓存结果重新关联当前 call_id；原执行次数与当前等待耗时分开表达。
+
+这些记录不落盘，不是 Session 或 Checkpoint。完整语义见 phase_2_tool_runtime.md。

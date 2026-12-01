@@ -41,4 +41,5 @@ def datetime_tool(clock: Callable[[], datetime] = utc_now) -> RegisteredTool:
             parameters=DatetimeArguments.model_json_schema(),
         ),
         current_time,
+        arguments_model=DatetimeArguments,
     )
