@@ -2,7 +2,7 @@
 
 自主实现单 Agent Runtime，以 DeepResearch 为后续应用场景。需求依据：[项目规范](docs/project_spec.md)。
 
-当前完成 Phase 3 Session 与 Context Management：SQLite 事件持久化、多轮隔离、运行所有权、每轮输入预算、整轮裁剪和有损摘要。关键目标/约束固定保留。Memory、Planning、Checkpoint、Recovery 尚未实现；真实模型验收待配置。
+当前完成 Phase 4 Memory System：跨会话长期记忆提取、存储、相关性检索、显式更新删除与版本冲突处理，接入已有 Session 和 Context。Planning、Checkpoint、Recovery 尚未实现；真实模型验收待执行。
 
 ## 安装与运行
 
@@ -85,3 +85,15 @@ Phase 0 基线保存在 phase-0-initialization；Phase 1 分支已推送。Phase
 SQLAlchemy + SQLite 保存完整事件，SessionManager 接入多轮历史，ContextManager 每次请求控制消息和工具 Schema 预算。摘要为有损摘录，关键目标/约束通过 objective/constraints 固定。字节估算不是精确 tokenizer，输出预留不设置 API 输出上限。崩溃占用不自动解除或重执行工具。
 
 [设计](docs/phase_3_session_context.md)、[自审](docs/phase_3_review.md)、[Harness 对照](docs/phase_3_harness_comparison.md)、[最新状态](docs/current_status.md)。用户已授权提交并推送 phase-3-session-context，不合并或创建 Tag。
+
+## Phase 4 长期记忆
+
+```powershell
+.\.venv\Scripts\python.exe examples/memory_system.py
+# 配置 OPENAI_API_KEY / OPENAI_MODEL 后可显式进行真实模型验证：
+.\.venv\Scripts\python.exe examples/memory_system.py --live
+```
+
+宿主显式调用 MemoryManager.learn 从完成轮次提取；SessionManager 配置 memory 后自动按用户检索。旧值冲突由宿主按身份和版本解决，记忆可在输入超限时移除。删除不删除原始会话日志，重新提取旧日志可能再次写入。
+
+[模块设计](docs/phase_4_memory_system.md)、[自审](docs/phase_4_review.md)、[Harness 对照](docs/phase_4_harness_comparison.md)、[当前状态](docs/current_status.md)。2026-12-03 用户已授权提交并推送 phase-4-memory-system；不合并或创建 Tag。

@@ -35,3 +35,9 @@ ExecutionRecord 保存请求指纹及 asyncio.Future[ToolResult]，以 (scope, i
 ## Phase 3 数据扩展
 
 sessions 保存身份、时间、objective、constraints、active_run 和 sequence；session_events 以 (session_id, sequence) 为主键保存 version=1 事件，含 UUID event_id、run_id、kind、payload、created_at。task_completed 载荷区分终止状态；history 只回放 completed 轮次的 message。工具调用索引事件不重复进入模型历史。TokenBudget 预算包含消息与工具 Schema。
+
+## Phase 4 Memory
+
+MemoryCandidate：category、key、content、importance、durable、source_event_id、evidence。
+MemoryRecord 追加 memory_id、user_id、source_session_id、version、created_at、updated_at。
+SQLite memories 表以 (user_id, key) 为主键，version 参与条件写入，record 为经校验 JSON。更新/删除要求 expected_memory_id 与 expected_version；身份防止删除重建后旧版本误操作。Session 事件不因记忆更新删除而改变。

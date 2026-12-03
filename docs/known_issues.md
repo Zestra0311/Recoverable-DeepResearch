@@ -4,12 +4,12 @@
 
 | ID | 类别 / 状态 | 内容 | 后续处理 |
 |---|---|---|---|
-| ENV-001 | 环境限制 / 已绕过 | 本机全局 python 为 Windows Store 占位命令；.venv 基于 Codex 附带 Python 3.12.14 | 当前使用 .venv；长期建议独立安装 Python，重建虚拟环境 |
+| ENV-001 | 环境限制 / 已绕过 | 本机全局 python 为 Windows Store 占位命令；2026-12-02 修复运行时升级失效的 .venv 路径，当前 Python 3.12.16 | 当前使用 .venv；长期建议独立安装 Python，重建虚拟环境 |
 | QA-001 | 验证限制 / 开放 | 本次仅 Windows Python 3.12 实测；声明最低 3.11，尚无多版本/多平台 CI 证据 | 后续工程任务加入 3.11 及 Linux CI |
 | DEP-001 | 工程债 / 开放 | requirements-dev.lock 是 pip 版本快照，没有哈希；隔离构建依赖尚未完整锁定 | 需要跨平台可复现发布时再评估统一锁定工具 |
 | REF-001 | 学习待办 / 开放 | Phase 1 Loop 仍仅初读 README；Phase 2 已对照工具注册和执行入口，未审计完整 pipeline | 继续补齐 Loop/pipeline 对照；Phase 2 证据见 phase_2_harness_comparison.md |
 
-Phase 1 已实现最小 Agent 与两个工具；Session/Context 已在 Phase 3 实现；Memory、Planning、Recovery、Trace、Evaluation、API 仍按后续阶段实现。
+Phase 1 已实现最小 Agent 与两个工具；Session/Context 已在 Phase 3 实现；Memory 已在 Phase 4 实现；Planning、Recovery、Trace、Evaluation、API 仍按后续阶段实现。
 
 `.env` 不自动加载是显式设计，真实示例读取 OPENAI_API_KEY、OPENAI_MODEL、可选 OPENAI_BASE_URL，启动检查读取 AGENT_LOG_LEVEL。启动日志不是审计日志，消息历史也不是 Checkpoint。本阶段审查见 phase_1_review.md；没有已确认的范围内阻塞代码问题。
 
@@ -37,3 +37,12 @@ Phase 1 已实现最小 Agent 与两个工具；Session/Context 已在 Phase 3 �
 - SESSION-002：崩溃占用须确认旧进程停止、检查副作用后显式放弃；无自动工具恢复。事件明文保存，认证和文件权限依赖宿主。
 
 Phase 3 自审见 phase_3_review.md。新进程读历史、异常退出占用保留、事务回滚已有离线测试；未验证工具跨进程恢复或高并发吞吐。
+
+## Phase 4 限制（2026-12-02）
+
+- MEMORY-001 / Medium：关键词和中文双字匹配不是语义检索；提取长期性与重要性由模型判断，引用校验不能证明内容正确；真实模型未验证。
+- MEMORY-002 / Medium：同步 SQLite、每用户全量扫描；无总容量配额、加密和敏感信息强制过滤，身份依赖可信宿主。
+- MEMORY-003 / Medium：删除仅影响后续检索，保留原始 Session 日志；显式重学可恢复同一事实，已发送上下文不会撤回。无永久遗忘和安全擦除保证。
+- MEMORY-004 / Low：一批记忆逐项提交，故障时可能部分完成；同键值重试去重，跨库原子性和自动恢复未实现。无变更审计历史与自动分块。
+
+自审与验证见 phase_4_review.md 和 current_status.md。

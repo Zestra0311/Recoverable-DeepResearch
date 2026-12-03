@@ -76,3 +76,11 @@ Phase 0 工程脚手架不需要移植 Harness 插件体系。初步参考范围
 ## Phase 3（2026-12-01）
 
 Session 是事实日志，Context 是一次请求视图。创建会话 → 取得运行所有权 → 回放完成轮次 → 预算 → 模型/工具事件落盘 → 结束运行。关键入口是 repository.start、record 和 ContextManager.assemble。新进程读取不代表工具执行恢复。固定前缀可能帮助 Prefix Cache，但未实现 KV Cache。
+
+## Phase 4（2026-12-02）
+
+问题：保留聊天历史不能保证新会话找得到长期偏好；把所有聊天提取进记忆又会污染上下文。
+设计：提取候选 → 持久性/重要性/来源过滤 → 唯一事实键存储 → 相关检索 → Context 预算。架构图见 phase_4_memory_system.md。
+阅读顺序：models.py 数据契约 → manager.learn 来源与状态边界 → store.add/update/delete 事务与版本 → retriever.retrieve 排序 → ContextManager.assemble 预算。
+测试关注：test_crud_conflict_isolation_restart、test_concurrent_insert_and_compare_swap、test_update_transaction_rollback 和跨会话集成。版本相同还可能对应删除重建后的不同对象，所以写入同时检查 memory_id。
+替代方案：自动最后写入覆盖容易被模型误提取污染；向量召回改善语义匹配，但增加嵌入依赖和评测工作；全量记忆注入浪费上下文。当前用显式冲突、词项匹配和预算控制换取可解释性，生产仍需语义评测、容量治理与认证。

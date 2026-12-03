@@ -8,7 +8,7 @@
 | 1 | LLM Client、Message、Tool Call、Registry、Executor、Loop；calculator/datetime | 连续两次工具调用、结果回传、最终回答、步数限制、工具异常可处理 | 实现与离线验证完成；真实模型验收待配置 |
 | 2 | Tool Runtime 校验、超时、重试、权限、幂等与执行结果 | 参数错误/失败/超时/重复调用有明确处理 | 已实现并离线验证；进程内幂等与协作超时，见 phase_2_tool_runtime.md |
 | 3 | SQLite + SQLAlchemy Session、事件、Context 组装/预算/压缩 | 隔离、重启读历史、上下文有界且保留关键任务信息 | 已实现并离线验证；固定任务字段保留、有损摘要，见 phase_3_session_context.md |
-| 4 | Memory 提取、存储、检索、更新、删除、冲突处理 | 跨会话检索、可更新删除、相关性控制 | 未开始 |
+| 4 | Memory 提取、存储、检索、更新、删除、冲突处理 | 跨会话检索、可更新删除、相关性控制 | 已实现并离线验证；显式学习、关键词检索，见 phase_4_memory_system.md |
 | 5 | Planning、依赖调度、Checkpoint、Interrupt/Resume/Recovery | 中断后重启继续；完成步骤不无条件重做 | 未开始 |
 | 6 | Trace、日志、Token/成本/延迟指标、30–50 条评测任务 | 统一运行评测，输出结构化结果及失败案例 | 未开始 |
 | 7 | Research 应用、搜索、阅读、来源、引用、报告 | 复杂技术问题完成搜索到报告全链路且保留轨迹 | 未开始 |

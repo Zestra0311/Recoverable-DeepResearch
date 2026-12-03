@@ -7,6 +7,7 @@ from agent_runtime.context.token_budget import TokenBudget
 from agent_runtime.core.agent_loop import AgentLoop
 from agent_runtime.core.state import RunResult
 from agent_runtime.llm.models import Message
+from agent_runtime.memory.manager import MemoryManager
 from agent_runtime.session.repository import SessionRepository
 from agent_runtime.tools.schemas import ExecutionContext
 
@@ -18,7 +19,9 @@ class SessionManager:
         loop: AgentLoop,
         *,
         budget: TokenBudget | None = None,
+        memory: MemoryManager | None = None,
     ) -> None:
+        self.memory = memory
         self.repository = repository
         self.loop = loop
         self.budget = budget or TokenBudget()
@@ -45,6 +48,11 @@ class SessionManager:
                     self.budget,
                     session.objective,
                     session.constraints,
+                    memories=(
+                        self.memory.retriever.retrieve(user_id, user_input)
+                        if self.memory is not None
+                        else ()
+                    ),
                 ),
                 on_message=lambda message: self.repository.record(
                     session_id,
