@@ -66,3 +66,15 @@ calculator 是有限浮点四则运算，datetime 固定 UTC；只做本阶段�
 ## Phase 6（2026-12-03）
 
 选择 ContextVar + 显式 Tracer 作用域，保持原运行 API；跨进程显式传递 Trace/parent span。LLMClient 不修改返回类型，用 traced_complete 统一采集、供应商适配器发 usage。默认只记录元数据，日志出口异常不改变 Runtime 业务结果。同步 JSONL 用于本地实验，异步导出延后。价格由宿主提供，缺失用量不当零成本，非流式 TTFT 不伪造。
+
+
+## Phase 7（2026-12-03）
+
+- 应用层组合既有 Scheduler，最多 8 个研究节点加宿主报告节点，不引入新执行框架。
+- 搜索摘要只作发现线索；来源持久化后，通过 read_source 分页暴露证据。
+- 引用绑定不可变 Source 中的 Evidence ID；结构与已读校验不冒充语义验证。
+- 来源先入库再保存 journal，以首次快照幂等处理故障，接受未使用来源残留。
+- httpx 为搜索直接依赖，pypdf 提取 PDF 文本；两者不接管 Runtime。
+- 固定 IP 连接、HTTPS 原主机验证和每跳检查，防止 DNS 二次解析绕过；模型不控制访问根目录和超时。
+- 同步解析放在线程，非强制取消或资源沙箱；公开服务化前需进程级隔离。
+- CLI 持久化执行模式约束，禁止离线夹具误接真实研究续跑。

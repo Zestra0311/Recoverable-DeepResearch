@@ -11,7 +11,7 @@
 | 4 | Memory 提取、存储、检索、更新、删除、冲突处理 | 跨会话检索、可更新删除、相关性控制 | 已实现并离线验证；显式学习、关键词检索，见 phase_4_memory_system.md |
 | 5 | Planning、依赖调度、Checkpoint、Interrupt/Resume/Recovery | 中断后重启继续；完成步骤不无条件重做 | 已实现并离线验证；不确定副作用须核对，见 phase_5_planning_recovery.md |
 | 6 | Trace、日志、Token/成本/延迟指标、30–50 条评测任务 | 统一运行评测，输出结构化结果及失败案例 | 已实现并离线验证；36/36 场景通过，见 phase_6_observability_evaluation.md |
-| 7 | Research 应用、搜索、阅读、来源、引用、报告 | 复杂技术问题完成搜索到报告全链路且保留轨迹 | 未开始 |
+| 7 | Research 应用、搜索、阅读、来源、引用、报告 | 复杂技术问题完成搜索到报告全链路且保留轨迹 | 实现与离线验证完成；真实联网模型质量待验收，见 phase_7_research_agent.md |
 | 8 | FastAPI、Docker、并发、连接池、Metrics、Gateway、Benchmark | 服务独立启动；统计并发延迟、吞吐、Token 成本 | 未开始 |
 
 Coding Agent、Multi-Agent 与 LLM Serving 为后续扩展，不纳入当前实现。每阶段开工前提交设计、数据结构、文件清单、测试方案，等待用户确认。详细验收条件以原始规范为准，不因本表摘要而缩减。

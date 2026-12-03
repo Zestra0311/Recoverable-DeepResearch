@@ -1,6 +1,6 @@
 # 系统架构与模块边界
 
-状态：整体目标架构；Phase 1 core/llm/tools、Phase 2 Tool Runtime、Phase 3 Session/Context、Phase 4 Memory、Phase 5 Planning/Recovery 和 Phase 6 Observability/Evaluation 已实现；Research 应用与服务化仍为后续目标。
+状态：整体目标架构；Phase 1 core/llm/tools、Phase 2 Tool Runtime、Phase 3 Session/Context、Phase 4 Memory、Phase 5 Planning/Recovery 和 Phase 6 Observability/Evaluation 已实现；Phase 7 Research 已实现并离线验证；服务化仍为 Phase 8 目标。
 
 ## 问题背景
 
@@ -43,7 +43,7 @@ flowchart TD
 
 ## 当前工程结构
 
-采用 src 布局。core/llm/tools 提供最小 Loop、适配器和两个工具；session/context 提供持久化历史和有界输入，memory 提供跨会话事实，planning/recovery 提供计划和持久化恢复；其余模块仍为后续目标。`__main__.py` 是离线启动检查；examples/basic_agent.py 为可运行入口。每次 run 的状态独立，真实模式显式调用模型。
+采用 src 布局。core/llm/tools 提供最小 Loop、适配器和两个工具；session/context 提供持久化历史和有界输入，memory 提供跨会话事实，planning/recovery 提供计划和持久化恢复；observability/evaluation 与 applications/research 已实现。`__main__.py` 是离线启动检查；examples/basic_agent.py 为可运行入口。每次 run 的状态独立，真实模式显式调用模型。
 
 Phase 1 的数据与执行协议见 data_model.md 和 phase_1_agent_loop.md。生产演进将逐步处理取消、背压、资源关闭、权限、敏感信息脱敏和恢复一致性；按路线图实现，不提前堆叠抽象。
 
@@ -68,3 +68,8 @@ TaskScheduler 复用 Session 创建时历史、Context、Memory 和原 AgentLoop
 ## Phase 6（2026-12-03）
 
 Runtime 通过 ContextVar 关联 span，宿主显式开启 Tracer。Session、Loop、工具、规划与恢复发出元数据事件；LLM 保持 Message 返回协议，用量通过观测通道传递。Tracer 输出副本并隔离 sink 异常；Checkpoint 和 Session 仍是各自的持久化依据。Evaluation 使用 36 条脚本模型场景验证实际 Runtime。详见 phase_6_observability_evaluation.md。
+
+
+## Phase 7 Research
+
+ResearchAgent 组合既有规划、调度、上下文、工具与恢复。SearchProvider 和 Fetcher 分离提供商；SourceStore 保存按 run/user 隔离的来源与读取记录。报告从 Checkpoint 最终节点输出派生，核对 Evidence ID 后导出；来源先入库、journal 后保存，首次快照语义处理重放，不宣称跨库事务。Trace 保留运行/恢复，初始 Planner 请求暂未并入 run Trace。详见 phase_7_research_agent.md。

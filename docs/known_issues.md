@@ -67,3 +67,14 @@ Phase 3 的 SESSION-002 继续适用于普通对话 run；新的计划执行通�
 - EVAL-001 / Medium：36 条为确定性 Runtime 评测，真实模型语义、规划质量及高并发性能未验收。
 
 自审见 phase_6_review.md；后续服务化阶段再处理异步导出和背压。
+
+
+## Phase 7（2026-12-03）
+
+- RESEARCH-001 / Medium：真实搜索/模型质量未验收；引用存在且已读不证明事实蕴含，外部文本仍可能诱导模型。
+- RESEARCH-002 / Medium：PDF 解压/解析和 DNS 线程工作不能强杀，无 CPU/内存沙箱；不作为公开上传服务。
+- RESEARCH-003 / Medium：Sources 与 Checkpoint 分库；可能遗留未使用来源，无总磁盘配额、清理、加密。改变文件根目录不撤回已保存证据。
+- RESEARCH-004 / Medium：INVALID_REPORT 暂无专用自动修订流程；初始规划请求未写 run Trace，已生成计划仍保存在 Checkpoint。
+- RESEARCH-005 / Low：基础 HTML/UTF-8 提取，不支持 OCR、动态页面、复杂布局保真；历史按 ID 限量查询，重定向别名可能重复。
+
+PLAN-001 所述搜索/阅读实现已在 Phase 7 交付，真实模型质量待验收仍适用。详见 phase_7_review.md。

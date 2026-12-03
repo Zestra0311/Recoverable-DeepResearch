@@ -55,3 +55,8 @@ Checkpoint = schema_version / plan_id / session_id / user_id / plan / tasks / �
 ## Phase 6（2026-12-03）
 
 TraceContext / TraceEvent 保存上下文、父子 span、事件 ID、UTC 时间和属性。RunMetrics 按实际事件计数，重放相同 event_id 不重复计数；未知 Token/成本/TTFT 用 null。EvaluationCase / EvaluationResult 包含场景类别、断言结论、失败说明、Trace ID 与观测完整性。无需数据库迁移，事件不作为恢复状态。
+
+
+## Phase 7 数据
+
+ResearchRun 从 Checkpoint 派生，run_id=plan_id，trace_id 使用同一标识。Source 含 URI、获取时间、内容哈希、Evidence 列表；Evidence 含稳定编号、原文和页码/段落/偏移。research_sources 主键为 run_id/user_id/请求 URI，首次快照获胜；research_evidence_views 主键为 run_id/user_id/evidence_id，读取幂等。ResearchReport 包含 title、claims（text/evidence_ids）、limitations；校验失败为 INVALID_REPORT，保留原始调度事实。

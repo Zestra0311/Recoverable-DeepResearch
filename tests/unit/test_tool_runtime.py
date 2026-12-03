@@ -222,7 +222,9 @@ async def test_timeout_retries_only_when_safe_and_cleans_up(safe: bool) -> None:
     result = await executor.execute(call(), context=context())
     assert result.error_code == "timeout"
     assert result.attempts == counter.calls == (2 if safe else 1)
-    assert counter.cleaned and result.elapsed_seconds > 0
+    # Windows monotonic clock granularity can exceed this 10 ms timeout.
+    # The timeout code and cancellation cleanup above are the behavioral checks.
+    assert counter.cleaned and result.elapsed_seconds >= 0
     assert (await executor.execute(call(), context=context())).cached
 
 

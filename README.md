@@ -2,7 +2,7 @@
 
 自主实现单 Agent Runtime，以 DeepResearch 为后续应用场景。需求依据：[项目规范](docs/project_spec.md)。
 
-当前完成 Phase 6 Observability 与 Evaluation：关联 Trace、结构化日志、Token/成本/延迟指标、36 条离线评测及失败报告；保留 Phase 1–5 功能。真实模型质量验收待执行。
+当前完成 Phase 7 Research Agent 实现与离线验证：搜索、网页/文档阅读、来源和证据管理、多步研究、引用报告、历史与恢复；保留 Phase 1–6。真实联网模型质量待验收。
 
 ## 安装与运行
 
@@ -124,3 +124,21 @@ python examples/observability.py --live
 评测目录必须不存在。统一入口运行 36 条确定性场景，输出 report.json 和每例 JSONL；失败返回非零退出码。模型响应为脚本，工具和数据库实际运行；场景通过率不能代替真实模型质量。正文默认不采集，Token 用量缺失、价格未配置及非流式 TTFT 都明确为 null。
 
 [模块设计与学习导读](docs/phase_6_observability_evaluation.md)、[评测结果](docs/phase_6_evaluation_report.md)、[自审](docs/phase_6_review.md)、[Harness 对照](docs/phase_6_harness_comparison.md)。分支 phase-6-observability-evaluation 基于 Phase 5 的 02d3ca7，用户授权完成后提交、推送；不合并主分支或创建 Tag。
+
+
+## Phase 7 Research Agent
+
+```powershell
+python -X utf8 -m agent_runtime.research.cli --data data/research-offline
+python -X utf8 -m agent_runtime.research.cli --data data/research-offline --history
+python -X utf8 -m agent_runtime.research.cli --data data/research-offline --resume <run_id>
+python -X utf8 -m agent_runtime.research.cli --data data/research-offline --export <run_id>
+# 配置 OPENAI_API_KEY / OPENAI_MODEL / BRAVE_SEARCH_API_KEY 后显式联网：
+python -X utf8 -m agent_runtime.research.cli "vLLM 的 KV Cache 管理机制是什么？" --live --data data/research-live
+```
+
+离线模式是固定 recovery 夹具，不评估任意问题的语义。真实模式使用 Brave Search 和 OpenAI 兼容模型。新增 httpx 直接运行依赖及 pypdf 文本 PDF 解析。`--documents <root>` 开启本地 txt/md/pdf 阅读。
+
+每条报告结论需引用本任务已保存且已读取的证据；不保证语义正确性。无效报告标记 INVALID_REPORT，offline/live 恢复模式必须一致。PDF 解析不是安全沙箱。
+
+[设计与学习导读](docs/phase_7_research_agent.md)、[自审](docs/phase_7_review.md)、[Harness 对照](docs/phase_7_harness_comparison.md)、[当前状态](docs/current_status.md)。独立分支 phase-7-research-agent 基于 36c2f70，用户授权完成后提交推送，不合并或创建 Tag。
