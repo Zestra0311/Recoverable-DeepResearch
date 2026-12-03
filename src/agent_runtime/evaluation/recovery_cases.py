@@ -9,7 +9,7 @@ from agent_runtime.core.agent_loop import AgentLoop
 from agent_runtime.evaluation.cases import ScriptedClient, require
 from agent_runtime.llm.models import Message
 from agent_runtime.observability.models import TraceEvent
-from agent_runtime.observability.tracer import accept_worker_event, current_context, emit, span
+from agent_runtime.observability.tracer import accept_worker_event, current_context, span
 from agent_runtime.planning.scheduler import TaskScheduler
 from agent_runtime.planning.task import Plan, Status, Task
 from agent_runtime.recovery.checkpoint import CheckpointStore
@@ -53,6 +53,8 @@ async def recovery_case(variant: int, directory: Path) -> None:
                 checkpoint.plan_id,
                 str(count),
                 context.trace_id if context else "offline",
+                context.span_id if context else "offline",
+                session.session_id,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
@@ -68,11 +70,13 @@ async def recovery_case(variant: int, directory: Path) -> None:
             for line in (directory / "worker.jsonl").read_text(encoding="utf-8").splitlines():
                 event = TraceEvent.model_validate_json(line)
                 # Worker trace wall time is nested in the parent wall time, not additive.
-                if not event.kind.startswith("trace."):
-                    accept_worker_event(event)
+                if event.kind.startswith("trace."):
+                    event = event.model_copy(
+                        update={"kind": event.kind.replace("trace.", "worker.")}
+                    )
+                accept_worker_event(event)
         else:
             await resume(directory, checkpoint.plan_id, count)
-        emit("recovery.result", ok=True)
 
 
 async def resume(directory: Path, plan_id: str, count: int) -> int:

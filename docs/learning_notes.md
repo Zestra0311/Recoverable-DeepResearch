@@ -93,3 +93,8 @@ Session 是事实日志，Context 是一次请求视图。创建会话 → 取�
 重点阅读两个故障测试：test_real_process_crash_and_recovery 在 handler 副作用后硬退出；test_result_saved_before_loop_advance 在结果保存后、推进 Loop 前硬退出。前者揭示不确定窗口，后者证明结果缓存可以免去重复执行。真实子进程验证比单纯重新创建 Python 对象更贴近进程恢复。
 
 CAS 同时比较 owner 和 version：前者表示本次运行所有权，后者阻止陈旧快照覆盖新状态；外部工具不受 SQLite 事务控制，所以这不等于 exactly-once。生产系统可进一步用外部服务业务幂等键、事务 outbox 或可查询操作 ID 缩小人工核对范围，但本阶段不虚构这些保证。
+
+
+## Phase 6（2026-12-03）
+
+先读 phase_6_observability_evaluation.md，沿 examples/observability.py → Tracer.trace → AgentLoop.run → traced_complete / ToolExecutor → summarize 追踪。观察 JSONL 的父子 span 和工具 call_id，解释缓存调用为何增加派发数但不增加重试。运行 evaluation.runner，检查预期错误场景通过与工具成功率低于 100% 的区别。练习给缺失 usage 场景补断言，避免把未知成本写成零。最后读 phase_6_harness_comparison.md 比较同步日志与非阻塞后端。

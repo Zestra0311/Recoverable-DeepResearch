@@ -50,12 +50,12 @@ class Tracer:
     def accept(self, event: TraceEvent) -> None:
         """Accept a trusted worker event, preserving identity for deduplication."""
         if len(self.events) < self.max_events:
-            self.events.append(event)
+            self.events.append(event.model_copy(deep=True))
         else:
             self.dropped_events += 1
         if self.sink is not None:
             try:
-                self.sink(event)
+                self.sink(event.model_copy(deep=True))
             except Exception:
                 self.sink_errors += 1
 
@@ -66,12 +66,14 @@ class Tracer:
         trace_id: str | None = None,
         session_id: str | None = None,
         task_id: str | None = None,
+        parent_span_id: str | None = None,
     ) -> Iterator[TraceContext]:
         context = TraceContext(
             trace_id=trace_id or uuid4().hex,
             span_id=uuid4().hex,
             session_id=session_id,
             task_id=task_id,
+            parent_span_id=parent_span_id,
         )
         token = _active.set((self, context))
         try:
@@ -108,7 +110,7 @@ def span(
     context = parent.model_copy(
         update={
             "span_id": identity,
-            "parent_span_id": parent.span_id,
+            "parent_span_id": parent.parent_span_id if kind == "trace" else parent.span_id,
             "session_id": session_id or parent.session_id,
             "task_id": task_id or parent.task_id,
             "step_id": identity if kind in {"llm", "tool"} else parent.step_id,

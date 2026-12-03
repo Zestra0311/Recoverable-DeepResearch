@@ -27,6 +27,8 @@ class TraceEvent(BaseModel):
 
 @dataclass
 class RunMetrics:
+    recovery_attempts: int = 0
+    recovery_successes: int = 0
     model_calls: int = 0
     tool_calls: int = 0
     tool_successes: int = 0

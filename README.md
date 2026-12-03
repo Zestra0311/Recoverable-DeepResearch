@@ -2,7 +2,7 @@
 
 自主实现单 Agent Runtime，以 DeepResearch 为后续应用场景。需求依据：[项目规范](docs/project_spec.md)。
 
-当前完成 Phase 5 Planning 与可恢复任务执行：任务分解、依赖调度、持久化检查点、中断、跨进程恢复及副作用核对。保留 Phase 1–4 功能；真实模型验收待执行。
+当前完成 Phase 6 Observability 与 Evaluation：关联 Trace、结构化日志、Token/成本/延迟指标、36 条离线评测及失败报告；保留 Phase 1–5 功能。真实模型质量验收待执行。
 
 ## 安装与运行
 
@@ -110,3 +110,17 @@ SQLAlchemy + SQLite 保存完整事件，SessionManager 接入多轮历史，Con
 离线演示生成计划、执行计算节点、中断、重新打开数据库并完成报告。`SessionManager.planning(store)` 提供调度入口；失败后显式 retry_failed，硬退出后确认旧进程停止并使用 abandoned_owner 恢复。已确认工具结果复用，不确定非安全工具等待宿主核对。计划结果保存在 Checkpoint，不自动追加到普通 Session 历史。
 
 [模块设计](docs/phase_5_planning_recovery.md)、[自审](docs/phase_5_review.md)、[Harness 对照](docs/phase_5_harness_comparison.md)、[当前状态](docs/current_status.md)。用户已授权提交并推送 phase-5-planning-recovery；不合并或创建 Tag。
+
+
+## Phase 6 观测与评测
+
+```powershell
+python -m agent_runtime.evaluation.runner --output data/evaluation-phase6
+python examples/observability.py
+# 配置环境变量后显式请求真实模型：
+python examples/observability.py --live
+```
+
+评测目录必须不存在。统一入口运行 36 条确定性场景，输出 report.json 和每例 JSONL；失败返回非零退出码。模型响应为脚本，工具和数据库实际运行；场景通过率不能代替真实模型质量。正文默认不采集，Token 用量缺失、价格未配置及非流式 TTFT 都明确为 null。
+
+[模块设计与学习导读](docs/phase_6_observability_evaluation.md)、[评测结果](docs/phase_6_evaluation_report.md)、[自审](docs/phase_6_review.md)、[Harness 对照](docs/phase_6_harness_comparison.md)。分支 phase-6-observability-evaluation 基于 Phase 5 的 02d3ca7，用户授权完成后提交、推送；不合并主分支或创建 Tag。

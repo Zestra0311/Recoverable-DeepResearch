@@ -63,3 +63,8 @@ MemoryManager 从已完成的用户事件显式提取，LLMClient 只返回候�
 ## Phase 5 边界
 
 TaskScheduler 复用 Session 创建时历史、Context、Memory 和原 AgentLoop。模型 Planner 提供经过 DAG 校验的计划，宿主控制权限和恢复策略。CheckpointStore 持有任务图、执行位置和版本/owner，DurableJournal 在 ToolExecutor 准入后保存意图和结果。恢复不依赖另一个数据库中的事件镜像；普通 Session 仍可独立使用。详细事务顺序、人工核对及不保证 exactly-once 的边界见 phase_5_planning_recovery.md。
+
+
+## Phase 6（2026-12-03）
+
+Runtime 通过 ContextVar 关联 span，宿主显式开启 Tracer。Session、Loop、工具、规划与恢复发出元数据事件；LLM 保持 Message 返回协议，用量通过观测通道传递。Tracer 输出副本并隔离 sink 异常；Checkpoint 和 Session 仍是各自的持久化依据。Evaluation 使用 36 条脚本模型场景验证实际 Runtime。详见 phase_6_observability_evaluation.md。

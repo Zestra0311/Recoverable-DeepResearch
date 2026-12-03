@@ -50,3 +50,8 @@ Plan = objective + Task DAG；Task = task_id / instruction / dependencies。Task
 LoopCheckpoint = 完整 messages / model_calls / max_steps / pending ToolCalls。JournalEntry = 参数与工具契约 fingerprint / attempts / 可空 ToolResult；结果为空表示未确认，不能等价于尚未执行。
 
 Checkpoint = schema_version / plan_id / session_id / user_id / plan / tasks / 创建时 history、session_objective、constraints、memories / status / version / owner。SQLite planning_checkpoints 以 plan_id 为主键，user_id 限定查询；owner + version 为写入条件。最新快照是恢复依据，未保存任意 Python 栈、协程或 Future。
+
+
+## Phase 6（2026-12-03）
+
+TraceContext / TraceEvent 保存上下文、父子 span、事件 ID、UTC 时间和属性。RunMetrics 按实际事件计数，重放相同 event_id 不重复计数；未知 Token/成本/TTFT 用 null。EvaluationCase / EvaluationResult 包含场景类别、断言结论、失败说明、Trace ID 与观测完整性。无需数据库迁移，事件不作为恢复状态。

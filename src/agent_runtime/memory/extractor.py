@@ -6,7 +6,7 @@ import math
 from collections.abc import Mapping
 from typing import Protocol
 
-from agent_runtime.llm.client import LLMClient
+from agent_runtime.llm.client import LLMClient, traced_complete
 from agent_runtime.llm.models import Message
 from agent_runtime.memory.models import Extraction, MemoryCandidate
 
@@ -44,7 +44,7 @@ class LLMMemoryExtractor:
         if size > self.max_input_bytes:
             raise ValueError("Extraction input exceeds budget; select fewer source events")
         async with asyncio.timeout(self.timeout):
-            reply = await self.client.complete(messages, ())
+            reply = await traced_complete(self.client, messages, ())
         if reply.role != "assistant" or reply.tool_calls or not reply.content:
             raise ValueError("Expected extraction JSON without tool calls")
         if len(reply.content.encode()) > 64000:

@@ -28,7 +28,11 @@ def summarize(
             continue
         seen.add(event.event_id)
         data = event.attributes
-        if event.kind == "llm.start":
+        if event.kind == "recovery.attempt":
+            result.recovery_attempts += 1
+        elif event.kind == "recovery.result":
+            result.recovery_successes += int(data.get("ok") is True)
+        elif event.kind == "llm.start":
             result.model_calls += 1
         elif event.kind == "tool.start":
             result.tool_calls += 1

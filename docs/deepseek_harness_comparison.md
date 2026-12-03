@@ -34,3 +34,8 @@
 ## 阶段索引
 
 Phase 1 Loop；Phase 2 Tools；Phase 3 Session/System Prompt；Phase 4 Memory；Phase 5 Agent 生命周期与恢复；Phase 6 Trace；Phase 8 Sandbox/模型适配。Phase 2 已完成注册与执行入口源码对照，详见 [Phase 2 对照](phase_2_harness_comparison.md)；其余仍待对应阶段开展。
+
+
+## Phase 6（2026-12-03）
+
+已核对本地 commit 4b399c39a6d1479cd84ca591b4d7c88e24d38a96 的 SessionTelemetryRecord 与 SessionTelemetryCoordinator：观测副本、redaction、交接游标、异常隔离。详细事实、路径和本项目取舍见 [Phase 6 对照](phase_6_harness_comparison.md)。

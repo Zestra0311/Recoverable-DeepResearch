@@ -10,7 +10,7 @@
 | 3 | SQLite + SQLAlchemy Session、事件、Context 组装/预算/压缩 | 隔离、重启读历史、上下文有界且保留关键任务信息 | 已实现并离线验证；固定任务字段保留、有损摘要，见 phase_3_session_context.md |
 | 4 | Memory 提取、存储、检索、更新、删除、冲突处理 | 跨会话检索、可更新删除、相关性控制 | 已实现并离线验证；显式学习、关键词检索，见 phase_4_memory_system.md |
 | 5 | Planning、依赖调度、Checkpoint、Interrupt/Resume/Recovery | 中断后重启继续；完成步骤不无条件重做 | 已实现并离线验证；不确定副作用须核对，见 phase_5_planning_recovery.md |
-| 6 | Trace、日志、Token/成本/延迟指标、30–50 条评测任务 | 统一运行评测，输出结构化结果及失败案例 | 未开始 |
+| 6 | Trace、日志、Token/成本/延迟指标、30–50 条评测任务 | 统一运行评测，输出结构化结果及失败案例 | 已实现并离线验证；36/36 场景通过，见 phase_6_observability_evaluation.md |
 | 7 | Research 应用、搜索、阅读、来源、引用、报告 | 复杂技术问题完成搜索到报告全链路且保留轨迹 | 未开始 |
 | 8 | FastAPI、Docker、并发、连接池、Metrics、Gateway、Benchmark | 服务独立启动；统计并发延迟、吞吐、Token 成本 | 未开始 |
 

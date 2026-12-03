@@ -61,3 +61,8 @@ calculator 是有限浮点四则运算，datetime 固定 UTC；只做本阶段�
 - 无自动过期抢占；宿主停止旧进程后携精确 owner 接管。CAS 保护数据库写入，不承诺外部系统 fencing。
 - 模型请求预算累计并持久化；恢复不清零。任务与工具恢复分别有次数上限。
 - 计划历史独立于普通 Session 轮次，不自动镜像事件或学习 Memory；避免跨库原子性承诺。取舍与替代方案见阶段设计。
+
+
+## Phase 6（2026-12-03）
+
+选择 ContextVar + 显式 Tracer 作用域，保持原运行 API；跨进程显式传递 Trace/parent span。LLMClient 不修改返回类型，用 traced_complete 统一采集、供应商适配器发 usage。默认只记录元数据，日志出口异常不改变 Runtime 业务结果。同步 JSONL 用于本地实验，异步导出延后。价格由宿主提供，缺失用量不当零成本，非流式 TTFT 不伪造。

@@ -158,3 +158,33 @@ async def test_provider_usage_and_cost(usage: bool) -> None:
     assert metrics.estimated_cost == ("0.00002" if usage else None)
     assert metrics.ttft_seconds is None
     assert json.dumps([e.model_dump(mode="json") for e in tracer.events])
+
+
+def test_partial_usage_and_sink_mutation() -> None:
+    def mutate(event: TraceEvent) -> None:
+        event.attributes["input_tokens"] = 900
+
+    tracer = Tracer(mutate)
+    with tracer.trace():
+        emit("llm.start")
+        emit("llm.usage", model="test", input_tokens=10, output_tokens=5)
+        emit("llm.start")
+    metric = summarize(
+        tracer.events,
+        {"test": ModelPricing(input_per_million=Decimal("1"), output_per_million=Decimal("2"))},
+    )
+    assert metric.usage_requests == 1
+    assert metric.input_tokens is None and metric.estimated_cost is None
+    assert next(e for e in tracer.events if e.kind == "llm.usage").attributes["input_tokens"] == 10
+    with pytest.raises(ValueError, match="currencies"):
+        summarize(
+            [],
+            {
+                "a": ModelPricing(
+                    input_per_million=Decimal(1), output_per_million=Decimal(1), currency="USD"
+                ),
+                "b": ModelPricing(
+                    input_per_million=Decimal(1), output_per_million=Decimal(1), currency="CNY"
+                ),
+            },
+        )

@@ -11,9 +11,9 @@ from agent_runtime.observability.tracer import Tracer
 
 
 def main() -> None:
-    directory, plan_id, count, trace_id = sys.argv[1:]
+    directory, plan_id, count, trace_id, parent_span_id, session_id = sys.argv[1:]
     tracer = Tracer(JsonlSink(Path(directory) / "worker.jsonl"))
-    with tracer.trace(trace_id=trace_id):
+    with tracer.trace(trace_id=trace_id, parent_span_id=parent_span_id, session_id=session_id):
         requests = asyncio.run(resume(Path(directory), plan_id, int(count)))
     print(json.dumps({"requests": requests}))
 

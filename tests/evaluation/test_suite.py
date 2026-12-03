@@ -15,6 +15,17 @@ async def test_offline_suite(tmp_path: Path) -> None:
     report = await run_suite(tmp_path / "report")
     assert report["passed"] == 36, report["failures"]
     assert report["recovery_success_rate"] == 1.0
+    results = report["results"]
+    assert isinstance(results, list)
+    for result in results:
+        assert result["telemetry_complete"]
+        if result["category"] == "recovery":
+            assert result["metrics"]["recovery_attempts"] == 1
+            assert result["metrics"]["recovery_successes"] == 1
+    for path in (tmp_path / "report").glob("*.jsonl"):
+        events = [json.loads(line) for line in path.read_text().splitlines()]
+        spans = {e["context"]["span_id"] for e in events}
+        assert all(e["context"]["parent_span_id"] in spans | {None} for e in events)
     assert json.loads((tmp_path / "report/report.json").read_text())["failures"] == []
 
 

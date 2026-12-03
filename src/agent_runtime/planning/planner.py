@@ -3,7 +3,7 @@
 import asyncio
 import math
 
-from agent_runtime.llm.client import LLMClient
+from agent_runtime.llm.client import LLMClient, traced_complete
 from agent_runtime.llm.models import Message
 from agent_runtime.planning.task import Plan
 
@@ -19,7 +19,8 @@ class TaskPlanner:
         if not objective.strip() or len(objective) > 8000 or len(objective.encode()) > 16000:
             raise ValueError("Objective is empty or too large")
         async with asyncio.timeout(self.timeout) as deadline:
-            reply = await self.client.complete(
+            reply = await traced_complete(
+                self.client,
                 (
                     Message(
                         role="system",
