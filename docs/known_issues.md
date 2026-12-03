@@ -9,7 +9,7 @@
 | DEP-001 | 工程债 / 开放 | requirements-dev.lock 是 pip 版本快照，没有哈希；隔离构建依赖尚未完整锁定 | 需要跨平台可复现发布时再评估统一锁定工具 |
 | REF-001 | 学习待办 / 开放 | Phase 1 Loop 仍仅初读 README；Phase 2 已对照工具注册和执行入口，未审计完整 pipeline | 继续补齐 Loop/pipeline 对照；Phase 2 证据见 phase_2_harness_comparison.md |
 
-Phase 1 已实现最小 Agent 与两个工具；Session/Context 已在 Phase 3 实现；Memory 已在 Phase 4 实现；Planning、Recovery、Trace、Evaluation、API 仍按后续阶段实现。
+Phase 1 已实现最小 Agent 与两个工具；Session/Context 已在 Phase 3 实现；Memory 已在 Phase 4 实现；Planning/Recovery 已在 Phase 5 实现；Trace、Evaluation、API 仍按后续阶段实现。
 
 `.env` 不自动加载是显式设计，真实示例读取 OPENAI_API_KEY、OPENAI_MODEL、可选 OPENAI_BASE_URL，启动检查读取 AGENT_LOG_LEVEL。启动日志不是审计日志，消息历史也不是 Checkpoint。本阶段审查见 phase_1_review.md；没有已确认的范围内阻塞代码问题。
 
@@ -23,7 +23,7 @@ Phase 1 已实现最小 Agent 与两个工具；Session/Context 已在 Phase 3 �
 ## Phase 2 限制（2026-12-01）
 
 - TOOL-001：超时需要 async handler 配合取消；不支持强制结束阻塞代码或工具创建的后台资源。未来代码执行工具需独立隔离设计。
-- IDEM-001：执行记录只在单个 Executor/事件循环中有效；进程重启和多进程无保护。跨重启恢复按 Phase 5 设计。
+- IDEM-001：执行记录只在单个 Executor/事件循环中有效；进程重启和多进程无保护。Phase 5 的计划执行路径另有持久化 Journal；直接 ToolExecutor 调用仍只有进程内保护。
 - LIMIT-001：记录数量默认限制为 1024，但单条参数/输出字节量尚未设预算。满后拒绝新键；不应自动更换 Executor 来绕过限制。
 - AUTH-001：权限及 scope 依赖可信宿主；不是用户认证系统或 OS 沙箱。工具的 retry_safe 声明需作者确保业务正确。
 
@@ -46,3 +46,14 @@ Phase 3 自审见 phase_3_review.md。新进程读历史、异常退出占用保
 - MEMORY-004 / Low：一批记忆逐项提交，故障时可能部分完成；同键值重试去重，跨库原子性和自动恢复未实现。无变更审计历史与自动分块。
 
 自审与验证见 phase_4_review.md 和 current_status.md。
+
+
+## Phase 5 限制（2026-12-03）
+
+- RECOVERY-001 / Medium：工具副作用与数据库不是一个事务；不确定且非 retry_safe 的操作须核对。工具 revision 由宿主维护，不保证任意外部副作用 exactly-once。
+- RECOVERY-002 / Medium：硬退出残留 owner 须宿主确认旧进程停止再接管。CAS 能阻止陈旧写入，不能停止仍在运行的外部操作。无租约自动抢占。
+- RECOVERY-003 / Medium：同步 SQLite、全量快照、无磁盘配额/加密/快照历史。适合当前学习规模。
+- PLAN-001 / Medium：规划 JSON 和 DAG 校验不证明语义正确；真实模型计划质量尚未验证，真实搜索/阅读属于 Phase 7。
+- PLAN-002 / Low：计划结果不自动追加普通 Session 轮次或学习 Memory；同 Session 的不同计划可独立运行，业务并发由宿主管理。
+
+Phase 3 的 SESSION-002 继续适用于普通对话 run；新的计划执行通过独立 Checkpoint 恢复。Phase 5 已验证跨进程副作用窗口与结果重放，但不宣称普通历史日志自动成为可恢复计划。

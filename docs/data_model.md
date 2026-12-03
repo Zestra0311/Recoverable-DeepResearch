@@ -41,3 +41,12 @@ sessions 保存身份、时间、objective、constraints、active_run 和 sequen
 MemoryCandidate：category、key、content、importance、durable、source_event_id、evidence。
 MemoryRecord 追加 memory_id、user_id、source_session_id、version、created_at、updated_at。
 SQLite memories 表以 (user_id, key) 为主键，version 参与条件写入，record 为经校验 JSON。更新/删除要求 expected_memory_id 与 expected_version；身份防止删除重建后旧版本误操作。Session 事件不因记忆更新删除而改变。
+
+
+## Phase 5 持久执行数据
+
+Plan = objective + Task DAG；Task = task_id / instruction / dependencies。TaskProgress = 六态 status / attempts / output / error / LoopCheckpoint / executions。
+
+LoopCheckpoint = 完整 messages / model_calls / max_steps / pending ToolCalls。JournalEntry = 参数与工具契约 fingerprint / attempts / 可空 ToolResult；结果为空表示未确认，不能等价于尚未执行。
+
+Checkpoint = schema_version / plan_id / session_id / user_id / plan / tasks / 创建时 history、session_objective、constraints、memories / status / version / owner。SQLite planning_checkpoints 以 plan_id 为主键，user_id 限定查询；owner + version 为写入条件。最新快照是恢复依据，未保存任意 Python 栈、协程或 Future。

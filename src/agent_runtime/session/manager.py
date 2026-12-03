@@ -1,6 +1,11 @@
 """Coordinate a single durable conversation turn and its lifecycle."""
 
 import asyncio
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from agent_runtime.planning.scheduler import TaskScheduler
+    from agent_runtime.recovery.checkpoint import CheckpointStore
 
 from agent_runtime.context.manager import ContextManager
 from agent_runtime.context.token_budget import TokenBudget
@@ -68,3 +73,15 @@ class SessionManager:
             raise
         finally:
             self.repository.finish(session_id, user_id, run_id, status)
+
+    def planning(self, store: "CheckpointStore") -> "TaskScheduler":
+        """Bind planning to this session service without duplicating execution events."""
+        from agent_runtime.planning.scheduler import TaskScheduler
+
+        return TaskScheduler(
+            store,
+            self.repository,
+            self.loop,
+            budget=self.budget,
+            memory=self.memory,
+        )

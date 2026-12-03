@@ -2,7 +2,7 @@
 
 自主实现单 Agent Runtime，以 DeepResearch 为后续应用场景。需求依据：[项目规范](docs/project_spec.md)。
 
-当前完成 Phase 4 Memory System：跨会话长期记忆提取、存储、相关性检索、显式更新删除与版本冲突处理，接入已有 Session 和 Context。Planning、Checkpoint、Recovery 尚未实现；真实模型验收待执行。
+当前完成 Phase 5 Planning 与可恢复任务执行：任务分解、依赖调度、持久化检查点、中断、跨进程恢复及副作用核对。保留 Phase 1–4 功能；真实模型验收待执行。
 
 ## 安装与运行
 
@@ -97,3 +97,16 @@ SQLAlchemy + SQLite 保存完整事件，SessionManager 接入多轮历史，Con
 宿主显式调用 MemoryManager.learn 从完成轮次提取；SessionManager 配置 memory 后自动按用户检索。旧值冲突由宿主按身份和版本解决，记忆可在输入超限时移除。删除不删除原始会话日志，重新提取旧日志可能再次写入。
 
 [模块设计](docs/phase_4_memory_system.md)、[自审](docs/phase_4_review.md)、[Harness 对照](docs/phase_4_harness_comparison.md)、[当前状态](docs/current_status.md)。2026-12-03 用户已授权提交并推送 phase-4-memory-system；不合并或创建 Tag。
+
+
+## Phase 5 规划与恢复
+
+```powershell
+.\.venv\Scripts\python.exe examples/planning_recovery.py
+# 显式真实模型验证（需 OPENAI_API_KEY / OPENAI_MODEL，可选 OPENAI_BASE_URL）：
+.\.venv\Scripts\python.exe examples/planning_recovery.py --live
+```
+
+离线演示生成计划、执行计算节点、中断、重新打开数据库并完成报告。`SessionManager.planning(store)` 提供调度入口；失败后显式 retry_failed，硬退出后确认旧进程停止并使用 abandoned_owner 恢复。已确认工具结果复用，不确定非安全工具等待宿主核对。计划结果保存在 Checkpoint，不自动追加到普通 Session 历史。
+
+[模块设计](docs/phase_5_planning_recovery.md)、[自审](docs/phase_5_review.md)、[Harness 对照](docs/phase_5_harness_comparison.md)、[当前状态](docs/current_status.md)。用户已授权提交并推送 phase-5-planning-recovery；不合并或创建 Tag。

@@ -4,42 +4,46 @@
 
 ## 当前阶段与分支
 
-- Phase 4 Memory System：实现、离线验证、自审和文档完成。
-- 分支 phase-4-memory-system，基于 Phase 3 的 5b78df2。
-- 用户已确认方案并授权开发；2026-12-03 授权提交并推送本阶段分支。最终提交与同步状态以 git log / git status 为准；不合并或创建 Tag。
-- Phase 1–3 功能保留；Phase 5 未开始。
+- Phase 5 Planning / Checkpoint / Recovery：实现、离线验证、自审和文档完成。
+- 分支 phase-5-planning-recovery，基于 Phase 4 的 98dc6d2。
+- 用户已确认设计，并明确授权开发完成后提交、推送到仓库；不合并或创建 Tag。最终提交与同步状态以 git log / git status 为准。
+- Phase 1–4 功能保留；Phase 6 未开始。
 
 ## 已完成
 
-- 可替换 MemoryExtractor 和 LLM JSON 提取，输入/输出上限、超时、取消、候选校验。
-- 从已完成轮次的用户事件显式学习；过滤临时、低重要性、来源不存在或引用不匹配的候选。
-- SQLite 用户隔离、跨会话和跨进程读取；重复键值去重、显式冲突、版本与身份条件更新删除。
-- 关键词相关性排序、数量/字节限制，Session 自动检索及 Context 可选记忆预算。
-- 离线/真实模式演示入口、14 项新增测试用例（含参数化）、模块设计、自审、Harness 入口对照和学习文档。
+- 结构化模型规划、DAG 校验、串行依赖调度、六态任务、依赖结果传递。
+- SQLite 原子快照、版本/owner CAS、指定节点中断、协作取消、强制退出后的显式接管。
+- Loop 保存累计预算和待处理工具批次；工具意图/结果持久化，恢复复用已确认结果。
+- 不确定安全工具有界重试；非安全工具暂停，宿主按版本确认结果后继续；权限和工具 revision 重查。
+- SessionManager.planning 接入现有 Session、Context、Memory；离线及显式 --live 演示。
+- 新增 23 项测试（含参数化），模块设计、自审、Harness 对照、决策及学习记录。
 
 ## 实际测试证据
 
-2026-12-02，Windows / Python 3.12.16，项目 .venv/Scripts/python.exe。原虚拟环境指向已失效的旧版运行时，已更新本地 pyvenv.cfg 路径；未修改依赖声明。
+2026-12-03，Windows / Python 3.12.16，项目 .venv/Scripts/python.exe。
 
 | 检查 | 结果 |
 |---|---|
-| 全量 pytest | 143 passed, 1 skipped（7.13 秒） |
+| 全量 pytest | 166 passed, 1 skipped（16.96 秒） |
 | ruff check / format --check | 通过 |
-| mypy strict | 通过，56 个源码/测试/示例文件 |
-| build | sdist 和 wheel 构建成功，包含 memory 模块 |
-| memory_system.py | 存储 1 条 → 新会话召回 → 更新 version=2 → 删除后 0 条 |
+| mypy strict | 通过，67 个源码/测试/示例文件 |
+| build | sdist / wheel 构建成功，包含 planning 和 recovery 模块 |
 | git diff --check | 通过 |
+| 离线 planning_recovery.py | INTERRUPTED → 重新打开数据库 → COMPLETED，37 * 19 = 703 |
+| 硬退出恢复 | 子进程 os._exit(23/24)，新进程恢复；已确认工具不重复，非安全不确定工具暂停核对 |
 
-覆盖跨会话注入、用户隔离、来源过滤、重复提取、两连接并发插入/更新、旧身份拒绝操作重建记录、新进程读取、事务故障回滚、失败轮次拒绝学习、无效 JSON、模型错误、超时、取消和预算降级。真实模型测试显式跳过，--live 演示未执行；离线响应不能替代语义验收。
+真实模型测试显式跳过，--live 演示未执行，离线响应不代表真实规划或回答质量。
+
+覆盖无效 DAG、模型错误/超时、工具超时、失败重试、预算累计、权限撤销、revision 变化、取消、用户隔离、两连接并发抢占、旧持有者拒写、数据库故障回滚、结果已落盘但消息未推进的重放。
 
 ## 自审与限制
 
-见 phase_4_review.md 和 known_issues.md。未发现 Critical/High 范围内阻塞问题；Medium 限制为同步数据库与全量扫描、词项召回与模型提取质量、删除不清理源日志。记忆引用校验不证明内容正确，敏感信息过滤不是安全保证。Store 为可信宿主接口，非认证边界。
+详见 phase_5_review.md 和 known_issues.md。未发现未解决的 Critical/High 范围内阻塞问题。主要 Medium 限制为外部副作用不具备跨系统事务、接管依赖宿主确认旧进程停止、同步 SQLite 与全量快照、真实模型规划质量未验证。
 
-学习显式调用且默认只处理最近成功轮次；单项事务原子，批次可能部分提交。删除不撤回运行中的上下文，也不阻止宿主重学旧日志。未实现永久遗忘、向量召回、加密、容量治理和自动工具恢复。
+不承诺任意工具 exactly-once，不实现自动租约接管、分布式调度或自动数据迁移。普通 Session 历史仍不是 Checkpoint；计划结果保存在计划快照，不自动写回普通 Session 或学习 Memory。工具版本需宿主维护。
 
 ## 下一步
 
-1. 阅读 phase_4_memory_system.md，运行 examples/memory_system.py。
-2. 使用 --live 在目标模型上验证提取准确性、冲突和召回质量。
-3. Phase 5 Planning / Checkpoint / Recovery 先提交设计，确认后开发。
+1. 阅读 phase_5_planning_recovery.md，运行 examples/planning_recovery.py。
+2. 在目标模型上显式运行 --live，评估任务分解、依赖合理性和工具遵从性。
+3. 按规范先确认 Phase 6 Observability / Evaluation 设计，再开发。

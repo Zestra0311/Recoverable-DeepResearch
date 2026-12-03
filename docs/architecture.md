@@ -1,6 +1,6 @@
 # 系统架构与模块边界
 
-状态：整体目标架构；Phase 1 core/llm/tools、Phase 2 Tool Runtime、Phase 3 Session/Context 和 Phase 4 Memory 已实现；其余组件仍为后续目标。
+状态：整体目标架构；Phase 1 core/llm/tools、Phase 2 Tool Runtime、Phase 3 Session/Context、Phase 4 Memory 和 Phase 5 Planning/Recovery 已实现；其余组件仍为后续目标。
 
 ## 问题背景
 
@@ -26,7 +26,7 @@ flowchart TD
     Obs --> Eval[Evaluation]
 ```
 
-图示依赖方向，不表示已经具备恢复事务协议；Phase 5 将专门设计提交顺序与故障边界。
+图示依赖方向；Phase 5 的快照提交顺序与故障边界见 phase_5_planning_recovery.md。
 
 | 模块目录 | 责任 | 边界 |
 |---|---|---|
@@ -43,7 +43,7 @@ flowchart TD
 
 ## 当前工程结构
 
-采用 src 布局。core/llm/tools 提供最小 Loop、适配器和两个工具；session/context 提供持久化历史和有界输入，memory 提供跨会话事实，其余模块仍只占位。`__main__.py` 是离线启动检查；examples/basic_agent.py 为可运行入口。每次 run 的状态独立，真实模式显式调用模型。
+采用 src 布局。core/llm/tools 提供最小 Loop、适配器和两个工具；session/context 提供持久化历史和有界输入，memory 提供跨会话事实，planning/recovery 提供计划和持久化恢复；其余模块仍为后续目标。`__main__.py` 是离线启动检查；examples/basic_agent.py 为可运行入口。每次 run 的状态独立，真实模式显式调用模型。
 
 Phase 1 的数据与执行协议见 data_model.md 和 phase_1_agent_loop.md。生产演进将逐步处理取消、背压、资源关闭、权限、敏感信息脱敏和恢复一致性；按路线图实现，不提前堆叠抽象。
 
@@ -58,3 +58,8 @@ SessionManager 取得数据库运行所有权，回放完成轮次，向 Loop �
 ## Phase 4 边界
 
 MemoryManager 从已完成的用户事件显式提取，LLMClient 只返回候选；宿主归属、重要性与来源校验通过后交给 MemoryStore。SessionManager 在运行时按用户检索，ContextManager 将命中作为有预算的可选资料。Loop 不依赖存储或提取器。详见 phase_4_memory_system.md。
+
+
+## Phase 5 边界
+
+TaskScheduler 复用 Session 创建时历史、Context、Memory 和原 AgentLoop。模型 Planner 提供经过 DAG 校验的计划，宿主控制权限和恢复策略。CheckpointStore 持有任务图、执行位置和版本/owner，DurableJournal 在 ToolExecutor 准入后保存意图和结果。恢复不依赖另一个数据库中的事件镜像；普通 Session 仍可独立使用。详细事务顺序、人工核对及不保证 exactly-once 的边界见 phase_5_planning_recovery.md。

@@ -5,7 +5,9 @@ import copy
 import hashlib
 import json
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import replace
+from typing import Protocol
 
 from pydantic import ValidationError
 
@@ -30,21 +32,38 @@ def _object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
+class ExecutionJournal(Protocol):
+    def reject(self, call: ToolCall, result: ToolResult) -> ToolResult: ...
+
+    async def execute(
+        self,
+        call: ToolCall,
+        tool: RegisteredTool,
+        context: ExecutionContext,
+        run: Callable[[], Awaitable[ToolResult]],
+    ) -> ToolResult: ...
+
+
 class ToolExecutor:
     def __init__(self, registry: ToolRegistry, *, max_records: int = 1024) -> None:
         self._registry = registry
         self._store = ExecutionStore(max_records)
 
     async def execute(
-        self, call: ToolCall, *, context: ExecutionContext | None = None
+        self,
+        call: ToolCall,
+        *,
+        context: ExecutionContext | None = None,
+        journal: ExecutionJournal | None = None,
     ) -> ToolResult:
         started = time.monotonic()
         context = context or ExecutionContext(scope="default")
 
         def failure(code: str, message: str) -> ToolResult:
-            return ToolResult(
+            result = ToolResult(
                 call.call_id, False, message, code, elapsed_seconds=time.monotonic() - started
             )
+            return journal.reject(call, result) if journal is not None else result
 
         try:
             tool = self._registry.get(call.name)
@@ -74,6 +93,10 @@ class ToolExecutor:
             except Exception:
                 return failure("tool_error", "Tool argument validator failed")
 
+        if journal is not None:
+            return await journal.execute(
+                call, tool, context, lambda: self._run(call, tool, arguments, started)
+            )
         if context.idempotency_key is None:
             return await self._run(call, tool, arguments, started)
         # Use original JSON: reordered object keys match; distinct values remain distinct.

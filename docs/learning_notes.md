@@ -84,3 +84,12 @@ Session 是事实日志，Context 是一次请求视图。创建会话 → 取�
 阅读顺序：models.py 数据契约 → manager.learn 来源与状态边界 → store.add/update/delete 事务与版本 → retriever.retrieve 排序 → ContextManager.assemble 预算。
 测试关注：test_crud_conflict_isolation_restart、test_concurrent_insert_and_compare_swap、test_update_transaction_rollback 和跨会话集成。版本相同还可能对应删除重建后的不同对象，所以写入同时检查 memory_id。
 替代方案：自动最后写入覆盖容易被模型误提取污染；向量召回改善语义匹配，但增加嵌入依赖和评测工作；全量记忆注入浪费上下文。当前用显式冲突、词项匹配和预算控制换取可解释性，生产仍需语义评测、容量治理与认证。
+
+
+## Phase 5：从消息历史到可恢复执行
+
+问题是进程可能在“外部动作完成”与“记录结果”之间退出。设计采用先记录意图、后记录结果；架构与数据结构见 phase_5_planning_recovery.md。关键执行路径为 Scheduler.run → AgentLoop.run → ToolExecutor.execute → DurableJournal.execute → CheckpointStore.save。
+
+重点阅读两个故障测试：test_real_process_crash_and_recovery 在 handler 副作用后硬退出；test_result_saved_before_loop_advance 在结果保存后、推进 Loop 前硬退出。前者揭示不确定窗口，后者证明结果缓存可以免去重复执行。真实子进程验证比单纯重新创建 Python 对象更贴近进程恢复。
+
+CAS 同时比较 owner 和 version：前者表示本次运行所有权，后者阻止陈旧快照覆盖新状态；外部工具不受 SQLite 事务控制，所以这不等于 exactly-once。生产系统可进一步用外部服务业务幂等键、事务 outbox 或可查询操作 ID 缩小人工核对范围，但本阶段不虚构这些保证。

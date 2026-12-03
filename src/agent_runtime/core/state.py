@@ -1,9 +1,11 @@
-"""Ephemeral run state, without persistence or recovery semantics."""
+"""Run results and serializable loop continuation state."""
 
 from dataclasses import dataclass, field
 from typing import Literal
 
-from agent_runtime.llm.models import Message
+from pydantic import BaseModel, ConfigDict, Field
+
+from agent_runtime.llm.models import Message, ToolCall
 
 
 @dataclass
@@ -19,3 +21,13 @@ class RunResult:
     messages: tuple[Message, ...]
     model_calls: int
     error_code: str | None = None
+
+
+class LoopCheckpoint(BaseModel):
+    """Trusted runtime snapshot; pending calls survive interruption within a batch."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    messages: tuple[Message, ...]
+    model_calls: int = Field(default=0, ge=0)
+    max_steps: int = Field(default=8, gt=0)
+    pending: tuple[ToolCall, ...] = ()

@@ -53,6 +53,8 @@ class RegisteredTool:
     category: ToolCategory = ToolCategory.UTILITY
     # Assigned by Registry; a replacement must not reuse a previous execution record.
     generation: int = 0
+    # Host bumps this stable revision when implementation semantics change.
+    revision: str = "1"
 
 
 @dataclass(frozen=True)
