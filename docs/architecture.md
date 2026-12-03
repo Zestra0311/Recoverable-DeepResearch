@@ -1,6 +1,6 @@
 # 系统架构与模块边界
 
-状态：整体目标架构；Phase 1 core/llm/tools、Phase 2 Tool Runtime、Phase 3 Session/Context、Phase 4 Memory 和 Phase 5 Planning/Recovery 已实现；其余组件仍为后续目标。
+状态：整体目标架构；Phase 1 core/llm/tools、Phase 2 Tool Runtime、Phase 3 Session/Context、Phase 4 Memory、Phase 5 Planning/Recovery 和 Phase 6 Observability/Evaluation 已实现；Research 应用与服务化仍为后续目标。
 
 ## 问题背景
 
