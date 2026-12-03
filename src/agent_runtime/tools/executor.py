@@ -12,6 +12,7 @@ from typing import Protocol
 from pydantic import ValidationError
 
 from agent_runtime.llm.models import ToolCall
+from agent_runtime.observability.tracer import emit, observed
 from agent_runtime.tools.errors import TransientToolError
 from agent_runtime.tools.permissions import is_allowed
 from agent_runtime.tools.records import ExecutionStore, RecordCapacityError, RecordConflict
@@ -49,6 +50,7 @@ class ToolExecutor:
         self._registry = registry
         self._store = ExecutionStore(max_records)
 
+    @observed("tool")
     async def execute(
         self,
         call: ToolCall,
@@ -134,6 +136,7 @@ class ToolExecutor:
     ) -> ToolResult:
         policy = tool.policy
         for attempt in range(1, policy.max_attempts + 1):
+            emit("tool.attempt", attempt=attempt, call_id=call.call_id)
             retryable = False
             try:
                 async with asyncio.timeout(policy.timeout_seconds) as deadline:

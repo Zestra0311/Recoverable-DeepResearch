@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from agent_runtime.core.exceptions import LLMError, LLMProtocolError
 from agent_runtime.llm.models import Message, ToolCall
+from agent_runtime.observability.tracer import content, emit, span
 from agent_runtime.tools.schemas import ToolDefinition
 
 
@@ -62,6 +63,13 @@ class OpenAICompatibleClient:
             )
         except APIError:
             raise LLMError("Model request failed") from None
+        if response.usage is not None:
+            emit(
+                "llm.usage",
+                model=self._model,
+                input_tokens=response.usage.prompt_tokens,
+                output_tokens=response.usage.completion_tokens,
+            )
         try:
             if len(response.choices) != 1:
                 raise LLMProtocolError("Expected one model choice")
@@ -86,3 +94,18 @@ class OpenAICompatibleClient:
             return Message(role="assistant", content=raw.content, tool_calls=tuple(calls))
         except (ValidationError, AttributeError, TypeError):
             raise LLMProtocolError("Malformed model response") from None
+
+
+async def traced_complete(
+    client: LLMClient, messages: Sequence[Message], tools: Sequence[ToolDefinition]
+) -> Message:
+    with span("llm"):
+        emit(
+            "llm.request",
+            message_count=len(messages),
+            tool_count=len(tools),
+            content=content(messages),
+        )
+        reply = await client.complete(messages, tools)
+        emit("llm.response", tool_calls=len(reply.tool_calls), content=content(reply))
+        return reply

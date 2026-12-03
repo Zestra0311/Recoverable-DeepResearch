@@ -13,6 +13,7 @@ from agent_runtime.core.agent_loop import AgentLoop
 from agent_runtime.core.state import RunResult
 from agent_runtime.llm.models import Message
 from agent_runtime.memory.manager import MemoryManager
+from agent_runtime.observability.tracer import observed
 from agent_runtime.session.repository import SessionRepository
 from agent_runtime.tools.schemas import ExecutionContext
 
@@ -31,6 +32,7 @@ class SessionManager:
         self.loop = loop
         self.budget = budget or TokenBudget()
 
+    @observed("session")
     async def run(
         self,
         session_id: str,

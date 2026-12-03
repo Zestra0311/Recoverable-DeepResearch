@@ -7,8 +7,9 @@ from uuid import uuid4
 from agent_runtime.context.manager import ContextManager
 from agent_runtime.core.exceptions import LLMError, LLMProtocolError
 from agent_runtime.core.state import LoopCheckpoint, RunResult, RunState
-from agent_runtime.llm.client import LLMClient
+from agent_runtime.llm.client import LLMClient, traced_complete
 from agent_runtime.llm.models import Message
+from agent_runtime.observability.tracer import observed
 from agent_runtime.tools.executor import ExecutionJournal, ToolExecutor
 from agent_runtime.tools.registry import ToolRegistry
 from agent_runtime.tools.schemas import ExecutionContext
@@ -31,6 +32,7 @@ class AgentLoop:
         self._executor = ToolExecutor(registry)
         self._max_steps = max_steps
 
+    @observed("run")
     async def run(
         self,
         user_input: str,
@@ -125,7 +127,7 @@ class AgentLoop:
                     if context_manager is not None
                     else tuple(state.messages)
                 )
-                reply = await self._client.complete(messages, definitions)
+                reply = await traced_complete(self._client, messages, definitions)
                 if reply.role != "assistant":
                     raise LLMProtocolError("Expected assistant response")
                 ids = {call.call_id for call in reply.tool_calls}
